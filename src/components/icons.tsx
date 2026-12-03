@@ -84,6 +84,7 @@ export function ExpandIcon({ size = 16, on = false }: { size?: number; on?: bool
 const NAV_PATHS: Record<string, string> = {
   // the four tabs: one family, 1.75 stroke, round ends
   note: "M12 6.6C10.2 5.3 7.6 4.6 4 4.6v13.2c3.6 0 6.2.7 8 2 1.8-1.3 4.4-2 8-2V4.6c-3.6 0-6.2.7-8 2z M12 6.6v13.2",
+  map: "M9 4 3.5 6v14L9 18l6 2 5.5-2V4L15 6z M9 4v14 M15 6v14",
   guide: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z M15.6 8.4l-2.1 5.1-5.1 2.1 2.1-5.1z",
   how: "M5 4h14l-4 4 4 4H5z M5 4v16",
   legend: "M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z M9 4v14 M15 6v14",
