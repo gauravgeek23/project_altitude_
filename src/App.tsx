@@ -5,6 +5,7 @@ import { BY_ID } from "./content/places";
 import { TABS } from "./components/Tabs";
 import { Logo } from "./components/Logo";
 import { GlassNav } from "./components/GlassNav";
+import { MapBubble } from "./components/MapBubble";
 import { ALIASES, NAV, PHONE, isTab, labelOf, type TabId } from "./nav";
 import { allKinds } from "./map/kinds";
 import type { CircuitId } from "./content/places";
@@ -17,7 +18,8 @@ const TABBAR = NAV[0].items;
 type Snap = "map" | "half" | "full";
 const SNAPS: Snap[] = ["map", "half", "full"];
 
-const PHONE_BAR = [TABBAR[0], TABBAR[1], { id: "map", label: "Map" }, TABBAR[2], { id: "gems", label: "Gems" }];
+/** phone: the four tabs in the capsule; the map is its own round bubble beside it */
+const PHONE_BAR = [TABBAR[0], TABBAR[1], TABBAR[2], { id: "gems", label: "Gems" }];
 
 export default function App() {
   const [tab, setTab] = useState<TabId>(fromHash);
@@ -123,9 +125,12 @@ export default function App() {
         <GlassNav className="in-panel" mini={mini} items={TABBAR} active={TABBAR.findIndex((t) => t.id === tab)} onPick={(id) => go(id as TabId)} />
       </section>
 
-      <GlassNav className="on-phone" mini={mini && snap !== "map"} items={PHONE_BAR}
-        active={snap === "map" ? 2 : PHONE_BAR.findIndex((t) => t.id === tab)}
-        onPick={(id) => (id === "map" ? setSnap("map") : go(id as TabId))} />
+      <div className={"phone-dock" + (mini && snap !== "map" ? " mini" : "")}>
+        <GlassNav className="on-phone" mini={mini && snap !== "map"} items={PHONE_BAR}
+          active={snap === "map" ? -1 : PHONE_BAR.findIndex((t) => t.id === tab)}
+          onPick={(id) => go(id as TabId)} />
+        <MapBubble open={snap === "map"} onOpen={() => setSnap("map")} />
+      </div>
     </div>
   );
 }
