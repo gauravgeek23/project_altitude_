@@ -1,10 +1,10 @@
 import { ThemeToggle, useTheme } from "./components/ThemeToggle";
-import { useEffect, useRef, useState, type PointerEvent as RPointerEvent } from "react";
+import { useEffect, useRef, useState, type PointerEvent as RPointerEvent, type UIEvent } from "react";
 import { MapPanel } from "./components/MapPanel";
 import { BY_ID } from "./content/places";
 import { TABS } from "./components/Tabs";
 import { Logo } from "./components/Logo";
-import { NavIcon } from "./components/icons";
+import { GlassNav } from "./components/GlassNav";
 import { ALIASES, NAV, PHONE, isTab, labelOf, type TabId } from "./nav";
 import { allKinds } from "./map/kinds";
 import type { CircuitId } from "./content/places";
@@ -13,9 +13,11 @@ const fromHash = (): TabId => { const h = location.hash.slice(1); return isTab(h
 /** an old address like #stays opens Essentials and scrolls to that section */
 const scrollToAlias = () => { const h = location.hash.slice(1); if (ALIASES[h]) setTimeout(() => document.getElementById(h)?.scrollIntoView({ block: "start" }), 60); };
 const TABBAR = NAV[0].items;
-/** the sheet's three resting heights on a phone */
-type Snap = "peek" | "half" | "full";
-const SNAPS: Snap[] = ["peek", "half", "full"];
+/** phone: the map alone (the sheet is down), or the sheet half way or high over it */
+type Snap = "map" | "half" | "full";
+const SNAPS: Snap[] = ["map", "half", "full"];
+
+const PHONE_BAR = [TABBAR[0], TABBAR[1], { id: "map", label: "Map" }, TABBAR[2], { id: "gems", label: "Gems" }];
 
 export default function App() {
   const [tab, setTab] = useState<TabId>(fromHash);
@@ -24,10 +26,19 @@ export default function App() {
   const [circuit, setCircuit] = useState<CircuitId | null>(null);
   // the full map (desktop): the panel steps aside; Escape or the same button brings it back
   const [full, setFull] = useState(false);
-  // phone: the panel is a sheet that rests low (map first), half way or high (reading)
-  const [snap, setSnap] = useState<Snap>("half");
+  // phone: the map comes first; the pages rise over it as a sheet, half way or high
+  const [snap, setSnap] = useState<Snap>(() => (matchMedia(PHONE).matches ? "map" : "half"));
   const [dragH, setDragH] = useState<number | null>(null);
   const panel = useRef<HTMLElement>(null);
+  // the tab bar shrinks to icons while the page scrolls down, and comes back on the way up (as on iOS)
+  const [mini, setMini] = useState(false);
+  const lastTop = useRef(0);
+  const onScroll = (e: UIEvent<HTMLElement>) => {
+    const top = e.currentTarget.scrollTop, d = top - lastTop.current;
+    if (Math.abs(d) < 6) return;
+    setMini(d > 0 && top > 80);
+    lastTop.current = top;
+  };
   const content = useRef<HTMLElement>(null);
   const phone = () => matchMedia(PHONE).matches;
 
@@ -37,7 +48,7 @@ export default function App() {
     scrollToAlias();
     return () => removeEventListener("hashchange", on);
   }, []);
-  useEffect(() => { content.current?.scrollTo({ top: 0 }); }, [tab]);
+  useEffect(() => { content.current?.scrollTo({ top: 0 }); lastTop.current = 0; setMini(false); }, [tab]);
   useEffect(() => {
     if (!full) return;
     const k = (e: KeyboardEvent) => e.key === "Escape" && setFull(false);
@@ -48,9 +59,9 @@ export default function App() {
   const go = (id: TabId) => {
     if (location.hash.slice(1) !== id) history.pushState(null, "", `#${id}`);
     setTab(id);
-    if (snap === "peek") setSnap("half");
+    if (snap === "map") setSnap("half");
   };
-  const showOnMap = (id: string) => { setSelected(id); if (phone()) setSnap("peek"); };
+  const showOnMap = (id: string) => { setSelected(id); if (phone()) setSnap("map"); };
   const openPlace = (id: string) => { setSelected(id); go(BY_ID[id]?.type === "pass" || BY_ID[id]?.type === "peak" ? "passes" : "villages"); if (phone()) setSnap("half"); };
 
   // dragging the sheet by its grabber or header: it follows the finger, then settles on the nearest resting height
@@ -65,13 +76,13 @@ export default function App() {
     if (!d) return;
     const dy = d.y - e.clientY;
     if (Math.abs(dy) > 4) d.moved = true;
-    if (d.moved) setDragH(Math.max(90, Math.min(innerHeight - 40, d.h + dy)));
+    if (d.moved) setDragH(Math.max(0, Math.min(innerHeight - 40, d.h + dy)));
   };
   const onUp = (e: RPointerEvent) => {
     const d = drag.current;
     drag.current = null;
     if (!d) return;
-    if (!d.moved) { setSnap(snap === "peek" ? "half" : snap === "half" ? "full" : "half"); return; }
+    if (!d.moved) { setSnap(snap === "half" ? "full" : "half"); return; }
     const h = d.h + (d.y - e.clientY);
     const heights = SNAPS.map(sheetPx);
     let best = 0;
@@ -103,22 +114,18 @@ export default function App() {
           <ThemeToggle theme={theme} onToggle={toggleTheme} />
         </header>
 
-        <main className="content" ref={content} id="content">
+        <main className="content" ref={content} id="content" onScroll={onScroll}>
           <div className="content-inner" key={tab}>
             <Tab selected={selected} onPlace={showOnMap} onCircuit={setCircuit} onTab={go} mapKinds={kinds} onMapKinds={setKinds} />
           </div>
         </main>
 
-        <nav className="tabbar" aria-label="Sections">
-          {TABBAR.map((t) => (
-            <a key={t.id} href={`#${t.id}`} className={tab === t.id ? "on" : ""} aria-current={tab === t.id ? "page" : undefined}
-              onClick={(e) => { e.preventDefault(); go(t.id); }}>
-              <NavIcon id={t.id} size={24} />
-              <span>{t.label}</span>
-            </a>
-          ))}
-        </nav>
+        <GlassNav className="in-panel" mini={mini} items={TABBAR} active={TABBAR.findIndex((t) => t.id === tab)} onPick={(id) => go(id as TabId)} />
       </section>
+
+      <GlassNav className="on-phone" mini={mini && snap !== "map"} items={PHONE_BAR}
+        active={snap === "map" ? 2 : PHONE_BAR.findIndex((t) => t.id === tab)}
+        onPick={(id) => (id === "map" ? setSnap("map") : go(id as TabId))} />
     </div>
   );
 }

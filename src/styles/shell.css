@@ -47,13 +47,83 @@ body { overflow: hidden; }
 .app.shell .content-inner { max-width: none; padding: 20px 20px 28px; }
 .app.shell .ios-chapters, .app.shell .ios-dishes { margin-left: -20px; margin-right: -20px; padding-left: 20px; padding-right: 20px; }
 
-/* ---------- the tab bar, iOS style: icon over a small word */
-.tabbar { flex: none; display: grid; grid-template-columns: repeat(4, 1fr); padding: 6px 6px 8px; box-shadow: inset 0 .5px 0 var(--p-sep); }
-.tabbar a { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 4px 0 2px; border-radius: 12px; color: var(--p-ink2); text-decoration: none; font-size: 10.5px; line-height: 13px; font-weight: 500; transition: color .15s, background .15s; }
-.tabbar a.on { color: var(--p-tint); }
-.tabbar a.on .nav-icon { stroke-width: 2.1; }
-@media (hover: hover) and (pointer: fine) { .tabbar a:not(.on):hover { color: var(--p-ink); background: rgba(120, 120, 128, .1); } }
-.tabbar a:active { transform: scale(.95); }
+/* ---------- the tab bar: Liquid Glass (see components/GlassNav.tsx)
+   Layers, back to front: the backdrop (blurred, brightened, and bent at the rim where the browser can),
+   a faint tint, the droplet on the open tab, a bright specular rim, then the icons. */
+.glassnav {
+  --tint-fill: rgba(255, 255, 255, .34); --nav-ink: rgba(0, 0, 0, .88); --nav-on: #007aff;
+  --rim-hi: rgba(255, 255, 255, .95); --rim-lo: rgba(255, 255, 255, .22); --drop: rgba(255, 255, 255, .55);
+  --light: 135deg;
+  position: relative; isolation: isolate; display: grid; grid-template-columns: repeat(var(--n), 1fr);
+  height: 64px; padding: 4px; border-radius: 999px;
+  background: var(--tint-fill);
+  -webkit-backdrop-filter: blur(9px) saturate(200%) brightness(1.08); backdrop-filter: blur(9px) saturate(200%) brightness(1.08);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, .16), 0 1px 3px rgba(0, 0, 0, .08),
+    inset 0 0 14px rgba(255, 255, 255, .32), inset 0 -6px 14px rgba(255, 255, 255, .12);
+  transition: height .35s cubic-bezier(.3, 1.3, .5, 1), width .35s cubic-bezier(.3, 1.3, .5, 1), transform .35s cubic-bezier(.3, 1.3, .5, 1), background .3s;
+}
+/* refraction on: the filter does the blur, so only tint and brighten on top */
+.glassnav.refract { --tint-fill: rgba(255, 255, 255, .22); }
+/* the specular rim: bright where the light falls and opposite it, faint on the flanks */
+.glassnav-rim {
+  position: absolute; inset: 0; z-index: 2; border-radius: inherit; pointer-events: none; padding: 1.4px;
+  background: conic-gradient(from var(--light), var(--rim-hi) 0deg, var(--rim-lo) 70deg, rgba(255,255,255,.08) 120deg, var(--rim-lo) 160deg,
+    var(--rim-hi) 180deg, var(--rim-lo) 250deg, rgba(255,255,255,.08) 300deg, var(--rim-lo) 340deg, var(--rim-hi) 360deg);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+/* a soft sheen on the upper half, the light lying on the curve of the glass */
+.glassnav::after { content: ""; position: absolute; z-index: 1; inset: 2px 14px 52% 14px; border-radius: 999px 999px 50% 50% / 999px 999px 30% 30%;
+  background: linear-gradient(rgba(255, 255, 255, .5), rgba(255, 255, 255, 0)); opacity: .5; pointer-events: none; }
+
+:root[data-theme="dark"] .glassnav { --tint-fill: rgba(28, 28, 30, .38); --nav-ink: rgba(255, 255, 255, .92); --nav-on: #0a84ff;
+  --rim-hi: rgba(255, 255, 255, .55); --rim-lo: rgba(255, 255, 255, .1); --drop: rgba(255, 255, 255, .16);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, .45), inset 0 0 14px rgba(255, 255, 255, .07); }
+:root[data-theme="dark"] .glassnav.refract { --tint-fill: rgba(28, 28, 30, .28); }
+:root[data-theme="dark"] .glassnav::after { opacity: .1; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .glassnav { --tint-fill: rgba(28, 28, 30, .38); --nav-ink: rgba(255, 255, 255, .92); --nav-on: #0a84ff;
+    --rim-hi: rgba(255, 255, 255, .55); --rim-lo: rgba(255, 255, 255, .1); --drop: rgba(255, 255, 255, .16);
+    box-shadow: 0 10px 28px rgba(0, 0, 0, .45), inset 0 0 14px rgba(255, 255, 255, .07); }
+  :root:not([data-theme="light"]) .glassnav.refract { --tint-fill: rgba(28, 28, 30, .28); }
+  :root:not([data-theme="light"]) .glassnav::after { opacity: .1; }
+}
+
+/* the droplet on the open tab: it slides with a spring, stretches on the way, and lifts when pressed */
+.glassnav-lens {
+  position: absolute; z-index: 1; top: 4px; bottom: 4px; left: 4px; width: calc((100% - 8px) / var(--n));
+  transform: translateX(calc(100% * var(--i))); transition: transform .55s cubic-bezier(.3, 1.4, .45, 1); pointer-events: none;
+}
+.glassnav-lens i {
+  position: absolute; inset: 0; border-radius: 999px; background: var(--drop);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .75), inset 0 -1px 0 rgba(255, 255, 255, .25), inset 0 0 0 .5px rgba(255, 255, 255, .35), 0 3px 10px rgba(0, 0, 0, .1);
+  animation: lg-stretch .55s cubic-bezier(.3, 1.2, .5, 1);
+  transition: transform .3s cubic-bezier(.3, 1.6, .5, 1), background .2s;
+}
+@keyframes lg-stretch { 0% { transform: scale(1); } 35% { transform: scale(1.28, .86); } 70% { transform: scale(.96, 1.04); } 100% { transform: scale(1); } }
+.glassnav:active .glassnav-lens i { transform: scale(1.14, 1.1); }
+
+.glassnav a { position: relative; z-index: 3; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border-radius: 999px;
+  color: var(--nav-ink); text-decoration: none; font-size: 10.5px; line-height: 12px; font-weight: 600; letter-spacing: .01em;
+  transition: color .25s, transform .25s cubic-bezier(.3, 1.6, .5, 1); -webkit-tap-highlight-color: transparent; }
+.glassnav a .nav-icon { stroke-width: 1.9; transition: transform .3s cubic-bezier(.3, 1.6, .5, 1); }
+.glassnav a.on { color: var(--nav-on); }
+.glassnav a.on .nav-icon { stroke-width: 2.3; }
+.glassnav a:active .nav-icon { transform: scale(1.15); }
+.glassnav a span { transition: opacity .2s, max-height .3s; max-height: 14px; overflow: hidden; }
+@media (hover: hover) and (pointer: fine) { .glassnav a:not(.on):hover { color: var(--nav-on); } }
+
+/* scrolled down: icons only, a slimmer bar */
+.glassnav.mini { height: 48px; }
+.glassnav.mini a span { opacity: 0; max-height: 0; }
+.glassnav.mini a { gap: 0; }
+
+@media (prefers-reduced-motion: reduce) { .glassnav, .glassnav-lens, .glassnav-lens i, .glassnav a { transition: none; animation: none; } }
+
+/* in the panel (tablet and desktop): floats at the foot of the page */
+.glassnav.in-panel { position: absolute; z-index: 3; left: 12px; right: 12px; bottom: 12px; }
+@media (min-width: 700px) { .app.shell .content-inner { padding-bottom: 96px; } }
+.glassnav.on-phone { display: none; }
 
 /* ---------- map overlays start to the right of the panel (the inset is measured in MapPanel) */
 .app.shell .map-area .map-top, .app.shell .map-area .scale-bar, .app.shell .map-area .attribution, .app.shell .map-area .map-card.docked { left: calc(var(--inset, 0px) + 12px); }
@@ -62,33 +132,39 @@ body { overflow: hidden; }
 /* the old chrome is gone */
 .app.shell .topbar, .app.shell .switcher, .app.shell .drawer-wrap, .app.shell > .sidebar { display: none !important; }
 
-/* ---------- phone: the panel is a bottom sheet over the map */
-.sheet-probe { position: fixed; visibility: hidden; pointer-events: none; }
-.sheet-probe.peek, .app.shell[data-snap="peek"] { --sheet-h: calc(158px + env(safe-area-inset-bottom, 0px)); }
-.sheet-probe.half, .app.shell[data-snap="half"] { --sheet-h: 52dvh; }
-.sheet-probe.full, .app.shell[data-snap="full"] { --sheet-h: calc(100dvh - 56px - env(safe-area-inset-top, 0px)); }
-.sheet-probe { height: var(--sheet-h); }
+/* ---------- phone: the map is home; the pages rise over it as a sheet, under a floating glass tab bar */
+.sheet-probe { position: fixed; visibility: hidden; pointer-events: none; height: var(--sheet-h); }
+.sheet-probe.map, .app.shell[data-snap="map"] { --sheet-h: 0px; --map-b: calc(96px + env(safe-area-inset-bottom, 0px)); }
+.sheet-probe.half, .app.shell[data-snap="half"] { --sheet-h: 56dvh; --map-b: calc(56dvh + 12px); }
+.sheet-probe.full, .app.shell[data-snap="full"] { --sheet-h: calc(100dvh - 56px - env(safe-area-inset-top, 0px)); --map-b: 12px; }
 
 @media (max-width: 699px) {
   .app.shell > .panel {
     top: auto; left: 0; right: 0; bottom: 0; width: auto; height: var(--sheet-h);
-    border-radius: 18px 18px 0 0; transition: height .38s cubic-bezier(.23, 1, .32, 1);
+    border-radius: 24px 24px 0 0; transition: height .42s cubic-bezier(.23, 1, .32, 1), box-shadow .3s;
     box-shadow: 0 -6px 30px rgba(0, 0, 0, .25), inset 0 .5px 0 rgba(255, 255, 255, .3);
   }
+  .app.shell[data-snap="map"]:not(.dragging) > .panel { box-shadow: none; }
   .app.shell.dragging > .panel { transition: none; }
+  .glassnav.in-panel { display: none; }
+  .glassnav.on-phone {
+    display: grid; position: fixed; z-index: 5; left: 14px; right: 14px; bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+    max-width: 440px; margin: 0 auto;
+  }
+  /* the map item: a little larger, the centre of the bar */
+  .glassnav.on-phone a.is-map .nav-icon { margin-top: -1px; }
+  .glassnav.on-phone.mini { transform: scale(.9); transform-origin: 50% 100%; }
   .panel-head { height: 64px; padding-top: 10px; touch-action: none; cursor: grab; }
   .grab { display: block; position: absolute; top: 0; left: 50%; transform: translateX(-50%); width: 64px; height: 18px; padding: 0; border: 0; background: none; cursor: grab; }
   .grab::after { content: ""; position: absolute; left: 50%; top: 6px; width: 36px; height: 5px; margin-left: -18px; border-radius: 999px; background: rgba(120, 120, 128, .45); }
-  .app.shell[data-snap="peek"] .content { visibility: hidden; }
-  .app.shell .content-inner { padding: 18px 16px 24px; }
+  .app.shell .content-inner { padding: 18px 16px calc(100px + env(safe-area-inset-bottom, 0px)); }
   .app.shell .ios-chapters, .app.shell .ios-dishes { margin-left: -16px; margin-right: -16px; padding-left: 16px; padding-right: 16px; }
-  .tabbar { padding-bottom: calc(6px + env(safe-area-inset-bottom, 0px)); }
 
-  /* the map's own controls stay above the sheet */
+  /* the map's own controls stay clear of the sheet and the tab bar */
   .app.shell .map-area .map-top { top: calc(10px + env(safe-area-inset-top, 0px)); left: 10px; max-width: calc(100% - 70px); }
-  .app.shell .map-area .scale-bar { bottom: calc(var(--sheet-h) + 12px); left: 12px; transition: bottom .38s cubic-bezier(.23, 1, .32, 1); }
-  .app.shell .map-area .attribution { bottom: calc(var(--sheet-h) + 2px); left: 12px; }
-  .app.shell .map-area .map-card.docked { left: 10px; right: 10px; bottom: calc(var(--sheet-h) + 10px); }
+  .app.shell .map-area .scale-bar { bottom: var(--map-b); left: 12px; transition: bottom .42s cubic-bezier(.23, 1, .32, 1); }
+  .app.shell .map-area .attribution { bottom: calc(var(--map-b) - 12px); left: 12px; }
+  .app.shell .map-area .map-card.docked { left: 10px; right: 10px; bottom: calc(var(--map-b) + 30px); }
   .app.shell .map-controls { top: calc(10px + env(safe-area-inset-top, 0px)); right: 10px; }
 }
 @media (prefers-reduced-motion: reduce) { .app.shell > .panel, .app.shell .map-area .scale-bar { transition: none; } }
