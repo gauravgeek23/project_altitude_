@@ -206,16 +206,11 @@ body { overflow: hidden; }
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, .6), inset 0 0 0 .5px rgba(255, 255, 255, .4), 0 2px 6px rgba(0, 0, 0, .12);
   transition: transform .3s cubic-bezier(.3, 1.6, .5, 1), box-shadow .25s; }
 .map-bubble-map { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-.map-bubble-map image { filter: saturate(.85) brightness(1.05); }
-:root[data-theme="dark"] .map-bubble-map image { filter: invert(1) hue-rotate(180deg) brightness(.75) contrast(1.15) saturate(.5); }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .map-bubble-map image { filter: invert(1) hue-rotate(180deg) brightness(.75) contrast(1.15) saturate(.5); } }
 /* the map drifts slowly, so it reads as live rather than a picture */
-.map-bubble-drift { animation: bubble-drift 14s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: 54% 45%; }
-@keyframes bubble-drift { from { transform: scale(1.05) translate(-1.2%, .8%); } to { transform: scale(1.2) translate(1.5%, -1.2%); } }
-.map-bubble-you { fill: #fff; stroke: var(--nav-on, #0a84ff); stroke-width: .06; animation: bubble-you 1.8s ease-out infinite; transform-box: fill-box; transform-origin: center; }
-@keyframes bubble-you { 0%, 100% { opacity: 1; } 50% { opacity: .5; } }
+.map-bubble-drift { animation: bubble-drift 16s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: 50% 50%; }
+@keyframes bubble-drift { from { transform: scale(1) translate(-.6%, .4%); } to { transform: scale(1.06) translate(.6%, -.5%); } }
 /* the label in the tab bar's own type, on a strip of frost at the foot of the map */
-.map-bubble-label { position: absolute; left: 0; right: 0; bottom: 0; padding: 9px 0 4px; text-align: center;
+.map-bubble-label { position: absolute; left: 0; right: 0; bottom: 0; padding: 6px 0 4px; text-align: center;
   font-size: 10.5px; line-height: 12px; font-weight: 600; letter-spacing: .01em; color: rgba(0, 0, 0, .88);
   background: linear-gradient(rgba(255, 255, 255, 0), rgba(255, 255, 255, .78) 55%); transition: opacity .2s, color .2s; }
 :root[data-theme="dark"] .map-bubble-label { color: rgba(255, 255, 255, .92); background: linear-gradient(rgba(28, 28, 30, 0), rgba(28, 28, 30, .78) 55%); }
@@ -237,4 +232,71 @@ body { overflow: hidden; }
 :root[data-theme="dark"] .map-bubble-tip { color: #fff; background: rgba(44, 44, 46, .62); box-shadow: 0 8px 22px rgba(0, 0, 0, .4), inset 0 1px 0 rgba(255, 255, 255, .2), inset 0 0 0 .5px rgba(255, 255, 255, .14); }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .map-bubble-tip { color: #fff; background: rgba(44, 44, 46, .62); box-shadow: 0 8px 22px rgba(0, 0, 0, .4), inset 0 1px 0 rgba(255, 255, 255, .2), inset 0 0 0 .5px rgba(255, 255, 255, .14); } }
 @keyframes tip-in { from { opacity: 0; transform: translateY(6px) scale(.95); } to { opacity: 1; transform: none; } }
-@media (prefers-reduced-motion: reduce) { .map-bubble-drift, .map-bubble-you, .map-bubble .glassnav-rim, .map-bubble-tip { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .map-bubble-drift, .map-bubble .glassnav-rim, .map-bubble-tip { animation: none; } }
+
+/* the bubble's minimal map. Plain (light): pale grey ground, white roads, a thin blue river.
+   Plain (dark): charcoal ground, grey roads. Satellite: the imagery, roads faint, rivers off.
+   One route runs out from home, warm at the far end and dark (light in dark mode) at home. */
+.map-bubble { --mb-ground: #ebeae6; --mb-road: #ffffff; --mb-minor: #f7f6f3; --mb-river: #9cc3e6; --mb-far: #ff6a2b; --mb-mid: #c0391a; --mb-home: #1c1c1e; --mb-case: #ffffff; --mb-pin: #ffffff; --mb-pin-ink: #1c1c1e; }
+:root[data-theme="dark"] .map-bubble { --mb-ground: #232427; --mb-road: #3f4146; --mb-minor: #34363a; --mb-river: #2b4a68; --mb-far: #ff7a3d; --mb-mid: #ff9f6b; --mb-home: #ffffff; --mb-case: #1c1c1e; --mb-pin: #2c2c2e; --mb-pin-ink: #ffffff; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .map-bubble { --mb-ground: #232427; --mb-road: #3f4146; --mb-minor: #34363a; --mb-river: #2b4a68; --mb-far: #ff7a3d; --mb-mid: #ff9f6b; --mb-home: #ffffff; --mb-case: #1c1c1e; --mb-pin: #2c2c2e; --mb-pin-ink: #ffffff; }
+}
+.map-bubble.sat { --mb-ground: #3b3a30; --mb-road: rgba(255, 255, 255, .28); --mb-minor: rgba(255, 255, 255, .16); --mb-far: #ff7a3d; --mb-mid: #ffb07a; --mb-home: #ffffff; --mb-case: rgba(0, 0, 0, .45); }
+.map-bubble-disc { background: var(--mb-ground); }
+.mb-ground { fill: var(--mb-ground); }
+.mb-road { fill: none; stroke: var(--mb-road); stroke-width: 11; stroke-linecap: round; stroke-linejoin: round; }
+.mb-road.minor { stroke: var(--mb-minor); stroke-width: 7; }
+.mb-river { fill: none; stroke: var(--mb-river); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+.mb-route-case { fill: none; stroke: var(--mb-case); stroke-width: 19; stroke-linecap: round; stroke-linejoin: round; opacity: .9; }
+.mb-route { fill: none; stroke-width: 12; stroke-linecap: round; stroke-linejoin: round; }
+.route-far { stop-color: var(--mb-far); }
+.route-mid { stop-color: var(--mb-mid); }
+.route-home { stop-color: var(--mb-home); }
+.mb-home circle { fill: var(--mb-pin); stroke: var(--mb-home); stroke-width: 4; }
+.mb-home path { fill: none; stroke: var(--mb-pin-ink); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+
+/* ---------- scroll edges in glass (Apple's "scroll edge effect"): content passing under a bar blurs and fades
+   rather than showing sharp behind it. The blur is masked to a gradient, so it builds up toward the bar. */
+.bottom-veil { display: none; }
+@media (max-width: 699px) {
+  .bottom-veil {
+    display: block; position: fixed; z-index: 4; left: 0; right: 0; bottom: 0; height: calc(118px + env(safe-area-inset-bottom, 0px)); pointer-events: none;
+    -webkit-backdrop-filter: blur(10px) saturate(160%); backdrop-filter: blur(10px) saturate(160%);
+    background: linear-gradient(rgba(242, 242, 247, 0), rgba(242, 242, 247, .55));
+    -webkit-mask: linear-gradient(transparent, #000 55%); mask: linear-gradient(transparent, #000 55%);
+  }
+  :root[data-theme="dark"] .bottom-veil { background: linear-gradient(rgba(20, 20, 22, 0), rgba(20, 20, 22, .6)); }
+}
+@media (max-width: 699px) and (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .bottom-veil { background: linear-gradient(rgba(20, 20, 22, 0), rgba(20, 20, 22, .6)); } }
+
+/* the Guide's sticky section tabs: a capsule of Liquid Glass over a blurred edge, matching the tab bar.
+   The element itself carries no backdrop-filter (that would stop its children from seeing the page);
+   the edge and the capsule are its two pseudo-elements. */
+.app.shell .ios-seg {
+  --seg-fill: rgba(255, 255, 255, .42); --seg-thumb: rgba(255, 255, 255, .9); --seg-rim: rgba(255, 255, 255, .85);
+  top: 0; padding: 4px; border-radius: 999px; background: none; -webkit-backdrop-filter: none; backdrop-filter: none; isolation: isolate;
+}
+:root[data-theme="dark"] .app.shell .ios-seg { --seg-fill: rgba(44, 44, 46, .5); --seg-thumb: rgba(255, 255, 255, .2); --seg-rim: rgba(255, 255, 255, .18); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .app.shell .ios-seg { --seg-fill: rgba(44, 44, 46, .5); --seg-thumb: rgba(255, 255, 255, .2); --seg-rim: rgba(255, 255, 255, .18); } }
+/* the edge: a strip the width of the panel, blurred, fading out below the capsule */
+.app.shell .ios-seg::before {
+  content: ""; position: absolute; z-index: -2; left: -20px; right: -20px; top: -10px; bottom: -26px; pointer-events: none;
+  -webkit-backdrop-filter: blur(12px) saturate(170%); backdrop-filter: blur(12px) saturate(170%);
+  background: linear-gradient(var(--pbg), rgba(242, 242, 247, 0));
+  -webkit-mask: linear-gradient(#000 62%, transparent); mask: linear-gradient(#000 62%, transparent);
+}
+/* the capsule: tint, blur, bright rim and soft shadow, as on the tab bar */
+.app.shell .ios-seg::after {
+  content: ""; position: absolute; z-index: -1; inset: 0; border-radius: inherit; pointer-events: none;
+  background: var(--seg-fill);
+  -webkit-backdrop-filter: blur(14px) saturate(200%) brightness(1.06); backdrop-filter: blur(14px) saturate(200%) brightness(1.06);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, .1), inset 0 1px 0 var(--seg-rim), inset 0 -1px 0 rgba(255, 255, 255, .2), inset 0 0 0 .5px var(--seg-rim);
+}
+.app.shell .ios-seg button { height: 34px; border-radius: 999px; font-size: 13.5px; }
+.app.shell .ios-seg-thumb { top: 4px; bottom: 4px; left: 4px; width: calc((100% - 8px) / var(--n)); border-radius: 999px; background: var(--seg-thumb);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, .12), inset 0 1px 0 rgba(255, 255, 255, .8), inset 0 0 0 .5px rgba(255, 255, 255, .5);
+  transition: transform .5s cubic-bezier(.3, 1.4, .45, 1); }
+:root[data-theme="dark"] .app.shell .ios-seg-thumb { background: var(--seg-thumb); box-shadow: 0 3px 10px rgba(0, 0, 0, .3), inset 0 1px 0 rgba(255, 255, 255, .25); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .app.shell .ios-seg-thumb { background: var(--seg-thumb); box-shadow: 0 3px 10px rgba(0, 0, 0, .3), inset 0 1px 0 rgba(255, 255, 255, .25); } }
+@media (max-width: 699px) { .app.shell .ios-seg::before { left: -16px; right: -16px; } }
