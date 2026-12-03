@@ -33,10 +33,15 @@ interface Props {
   basemap?: "terrain" | "satellite";
   /** which imagery to use in satellite mode (default Esri) */
   imagery?: { tile: (z: number, x: number, y: number) => string; maxZoom: number; roads: boolean };
+  /** px on the left covered by the floating panels: the map draws under them but frames its views to the right of them */
+  insetLeft?: number;
 }
 
 /** Esri World Imagery (free to display with attribution). Tiles are fetched by the reader's browser. */
 const TILE = (z: number, x: number, y: number) => `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${y}/${x}`;
+/** Esri World Hillshade: grey relief for the whole world, laid under the region's own relief so the terrain map
+ *  reaches every edge of the window, under the glass panels too. Free to display with attribution. */
+const HILLSHADE_TILE = (z: number, x: number, y: number) => `https://server.arcgisonline.com/ArcGIS/rest/services/Elevation/World_Hillshade/MapServer/tile/${z}/${y}/${x}`;
 /** Esri's road overlay: roads and road names only (no boundaries, so India's official lines stay ours). */
 const ROADS_TILE = (z: number, x: number, y: number) => `https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/${z}/${y}/${x}`;
 
@@ -73,7 +78,8 @@ function SatelliteTiles({ project, t, size, url = TILE, className = "sat-tiles",
   const latOf = (y: number) => (Math.atan(Math.sinh(Math.PI * (1 - (2 * y) / n))) * 180) / Math.PI;
   const tiles: JSX.Element[] = [];
   const x0 = Math.max(0, tx(w0)), x1 = Math.min(n - 1, tx(e0)), y0 = Math.max(0, ty(n0)), y1 = Math.min(n - 1, ty(s0));
-  if ((x1 - x0 + 1) * (y1 - y0 + 1) > 120) return null;
+  // the map can fill a large window: allow a few hundred tiles before giving up
+  if ((x1 - x0 + 1) * (y1 - y0 + 1) > 320) return null;
   for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) {
     const [ax, ay] = t.apply(project([lonOf(x), latOf(y)])!), [bx, by] = t.apply(project([lonOf(x + 1), latOf(y + 1)])!);
     // half a pixel of overlap hides seams between tiles
@@ -143,6 +149,7 @@ const BaseLayers = memo(function BaseLayers({ region, path, project, showClaims,
 
 export const MapCanvas = forwardRef<MapHandle, Props>(function MapCanvas(props, ref) {
   const { region } = props;
+  const inset = props.insetLeft ?? 0;
   const wrap = useRef<HTMLDivElement>(null);
   const svgRef = useRef<SVGSVGElement>(null);
   const zoomRef = useRef<d3.ZoomBehavior<SVGSVGElement, unknown>>();
@@ -172,7 +179,8 @@ export const MapCanvas = forwardRef<MapHandle, Props>(function MapCanvas(props, 
   const project = useMemo(() => {
     const pts = region.data.locations.filter((l) => l.lon != null && l.lat != null && l.kind !== "via" && (l.tier ?? 1) === 1).map((l) => [l.lon!, l.lat!] as [number, number]);
     // room for labels (they sit right of a dot, or flip left when tight) and the scale bar
-    const pad = { t: 30, r: Math.min(120, size.w * 0.12), b: 64, l: Math.min(36, size.w * 0.06) };
+    const vw = Math.max(200, size.w - inset);
+    const pad = { t: 30, r: Math.min(120, vw * 0.12), b: 64, l: inset + Math.min(36, vw * 0.06) };
     const p = d3.geoMercator().fitExtent([[pad.l, pad.t], [Math.max(pad.l + 10, size.w - pad.r), Math.max(pad.t + 10, size.h - pad.b)]], { type: "MultiPoint", coordinates: pts });
     const [b0, b1, b2, b3] = region.data.terrain.bounds;
     const tl = p([b0, b3])!, br = p([b2, b1])!;
@@ -184,7 +192,7 @@ export const MapCanvas = forwardRef<MapHandle, Props>(function MapCanvas(props, 
     const dx = t2[0] > 0 ? -t2[0] : b2p[0] < size.w ? size.w - b2p[0] : 0;
     const dy = t2[1] > 0 ? -t2[1] : b2p[1] < size.h ? size.h - b2p[1] : 0;
     return p.translate([tx + dx, ty + dy]);
-  }, [region, size.w, size.h]);
+  }, [region, size.w, size.h, inset]);
   // the relief's edges, in screen space at zoom 1: panning stops there
   const reliefBox = useMemo(() => {
     const [b0, b1, b2, b3] = region.data.terrain.bounds;
@@ -195,12 +203,12 @@ export const MapCanvas = forwardRef<MapHandle, Props>(function MapCanvas(props, 
   const minK = useMemo(() => {
     const [x0, y0] = project([72.3, 37.2])!, [x1, y1] = project([80.6, 32.0])!;
     // leave room for the search box and filter bar on top and the scale bar below
-    const crown = 0.92 * Math.min(size.w / (x1 - x0), Math.max(200, size.h - 180) / (y1 - y0));
+    const crown = 0.92 * Math.min(Math.max(200, size.w - inset) / (x1 - x0), Math.max(200, size.h - 180) / (y1 - y0));
     // but never past the relief: at the widest zoom the relief still lies under every pixel of the panel
     const [[rx0, ry0], [rx1, ry1]] = reliefBox;
-    const cover = Math.max(size.w / (rx1 - rx0), size.h / (ry1 - ry0));
+    const cover = Math.max((size.w - inset) / (rx1 - rx0), size.h / (ry1 - ry0));
     return Math.min(1, Math.max(crown, cover));
-  }, [project, size.w, size.h, reliefBox]);
+  }, [project, size.w, size.h, reliefBox, inset]);
 
   // the default view: the whole northern crown of India, centred a little below the middle but never past
   // the relief's edges. The map opens on it, Reset returns to it, and the last step out lands on it.
@@ -209,10 +217,10 @@ export const MapCanvas = forwardRef<MapHandle, Props>(function MapCanvas(props, 
     const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
     const [[rx0, ry0], [rx1, ry1]] = reliefBox;
     const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
-    const tx = clamp(size.w / 2 - minK * cx, size.w - minK * rx1, -minK * rx0);
+    const tx = clamp(inset + (size.w - inset) / 2 - minK * cx, size.w - minK * rx1, inset - minK * rx0);
     const ty = clamp(size.h / 2 + 45 - minK * cy, size.h - minK * ry1, -minK * ry0);
     return d3.zoomIdentity.translate(tx, ty).scale(minK);
-  }, [project, size.w, size.h, minK, reliefBox]);
+  }, [project, size.w, size.h, minK, reliefBox, inset]);
   // true once the reader has zoomed or panned; until then the panel keeps its opening view while it settles to its size
   const touched = useRef(false);
 
@@ -220,7 +228,8 @@ export const MapCanvas = forwardRef<MapHandle, Props>(function MapCanvas(props, 
     const svg = d3.select(svgRef.current!);
     const zoom = d3.zoom<SVGSVGElement, unknown>()
       .scaleExtent([minK, 28])       // 1 = every dot in view; zoom out further to see the whole crown
-      .translateExtent(reliefBox)    // never pan past the shaded relief
+      // never pan past the shaded relief (under the glass panels, the relief may stop short)
+      .translateExtent([[reliefBox[0][0] - inset / minK, reliefBox[0][1]], reliefBox[1]])
       .extent([[0, 0], [size.w, size.h]])
       .clickDistance(5)
       .on("zoom", (e) => { if (e.sourceEvent) touched.current = true; setT(e.transform); });
@@ -231,7 +240,7 @@ export const MapCanvas = forwardRef<MapHandle, Props>(function MapCanvas(props, 
       else { const cur = d3.zoomTransform(svg.node()!); svg.call(zoom.scaleTo, Math.max(cur.k, minK)); }   // a resized panel: never past the relief
     }
     return () => { svg.on(".zoom", null); };
-  }, [size.w, size.h, reliefBox, minK, crown]);
+  }, [size.w, size.h, reliefBox, minK, crown, inset]);
 
   // the map is in km; report the scale so the bar stays true at any zoom
   useEffect(() => {
@@ -254,11 +263,12 @@ export const MapCanvas = forwardRef<MapHandle, Props>(function MapCanvas(props, 
     fitTo: ([[w, s], [e, n]], maxScale = 10) => {
       touched.current = true;
       const [x0, y1] = project([w, s])!, [x1, y0] = project([e, n])!;
-      const k = Math.max(1, Math.min(maxScale, 0.8 / Math.max((x1 - x0) / size.w, (y1 - y0) / size.h)));
-      const next = d3.zoomIdentity.translate(size.w / 2, size.h / 2).scale(k).translate(-(x0 + x1) / 2, -(y0 + y1) / 2);
+      const vw = Math.max(200, size.w - inset);
+      const k = Math.max(1, Math.min(maxScale, 0.8 / Math.max((x1 - x0) / vw, (y1 - y0) / size.h)));
+      const next = d3.zoomIdentity.translate(inset + vw / 2, size.h / 2).scale(k).translate(-(x0 + x1) / 2, -(y0 + y1) / 2);
       svgSel().transition().duration(ms(550)).call(zoomRef.current!.transform, next);
     },
-  }), [project, size, t, minK, reliefBox, crown]);
+  }), [project, size, t, minK, reliefBox, crown, inset]);
 
   return (
     <div className="map-canvas" ref={wrap}>
@@ -270,6 +280,7 @@ export const MapCanvas = forwardRef<MapHandle, Props>(function MapCanvas(props, 
           const el = e.target as Element;
           if (el === svgRef.current || el.tagName === "image" || el.closest(".base") || el.closest(".sat-tiles")) { props.onSelectLocation(null); props.onBackground?.(); }
         }}>
+        {props.basemap !== "satellite" && <SatelliteTiles key="hillshade" project={project} t={t} size={size} url={HILLSHADE_TILE} maxZoom={13} className="sat-tiles terrain-tiles" />}
         {props.basemap === "satellite" && <SatelliteTiles key={props.imagery?.tile(1, 0, 0) ?? "esri"} project={project} t={t} size={size}
           url={props.imagery?.tile} maxZoom={props.imagery?.maxZoom} />}
         <g transform={t.toString()} className={props.basemap === "satellite" ? "on-satellite" : undefined}>
