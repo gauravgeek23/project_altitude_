@@ -28,7 +28,8 @@ export default function App() {
   // the full map (desktop): the panel steps aside; Escape or the same button brings it back
   const [full, setFull] = useState(false);
   // phone: the map comes first; the pages rise over it as a sheet, half way or high
-  const [snap, setSnap] = useState<Snap>(() => (matchMedia(PHONE).matches ? "map" : "open"));
+  const [snap, setSnap] = useState<Snap>(() => (matchMedia(PHONE).matches && location.hash.length < 2 ? "map" : "open"));
+  // (a link that names a page, such as a shared #guide, opens on that page instead)
   // how far the sheet has been pulled down, while a finger is on it
   const [dragY, setDragY] = useState<number | null>(null);
   const panel = useRef<HTMLElement>(null);

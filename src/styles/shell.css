@@ -123,7 +123,7 @@ body { overflow: hidden; }
 /* in the panel (tablet and desktop): floats at the foot of the page */
 .glassnav.in-panel { position: absolute; z-index: 3; left: 12px; right: 12px; bottom: 12px; }
 @media (min-width: 700px) { .app.shell .content-inner { padding-bottom: 96px; } }
-.glassnav.on-phone { display: none; }
+.glassnav.on-phone, .phone-dock { display: none; }
 
 /* ---------- map overlays start to the right of the panel (the inset is measured in MapPanel) */
 .app.shell .map-area .map-top, .app.shell .map-area .scale-bar, .app.shell .map-area .attribution, .app.shell .map-area .map-card.docked { left: calc(var(--inset, 0px) + 12px); }
