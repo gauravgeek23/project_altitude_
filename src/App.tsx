@@ -25,6 +25,8 @@ export default function App() {
   const [selected, setSelected] = useState<string | null>(null);
   const [kinds, setKinds] = useState<Set<string>>(allKinds);
   const [circuit, setCircuit] = useState<CircuitId | null>(null);
+  // the main map's style, for the phone's map bubble
+  const [sat, setSat] = useState(false);
   // the full map (desktop): the panel steps aside; Escape or the same button brings it back
   const [full, setFull] = useState(false);
   // phone: the map comes first; the pages rise over it as a sheet, half way or high
@@ -98,7 +100,7 @@ export default function App() {
   return (
     <div className={"app shell" + (full ? " full" : "") + (dragY != null ? " dragging" : "")} data-snap={snap} style={{ ["--lift" as string]: lift }}>
       <aside className="map-col" aria-label="Circuit map">
-        <MapPanel full={full} onFull={() => setFull((f) => !f)} kinds={kinds} onKinds={setKinds} selected={selected} circuit={circuit} onCircuit={setCircuit} onSelect={setSelected} onOpenPlace={(id) => { openPlace(id); setFull(false); }} />
+        <MapPanel full={full} onFull={() => setFull((f) => !f)} kinds={kinds} onKinds={setKinds} selected={selected} circuit={circuit} onCircuit={setCircuit} onSelect={setSelected} onOpenPlace={(id) => { openPlace(id); setFull(false); }} onSatellite={setSat} />
       </aside>
 
       {/* phone: the dimmed map behind the open sheet; a tap on it goes back to the map */}
@@ -128,11 +130,13 @@ export default function App() {
         <GlassNav className="in-panel" mini={mini} items={TABBAR} active={TABBAR.findIndex((t) => t.id === tab)} onPick={(id) => go(id as TabId)} />
       </section>
 
+      {/* phone: a band of glass under the tab bar, so what scrolls beneath it softens instead of clashing (iOS's scroll edge effect) */}
+      <div className="bottom-veil" aria-hidden="true" />
       <div className={"phone-dock" + (mini && snap !== "map" ? " mini" : "")}>
         <GlassNav className="on-phone" mini={mini && snap !== "map"} items={PHONE_BAR}
           active={snap === "map" ? -1 : PHONE_BAR.findIndex((t) => t.id === tab)}
           onPick={(id) => go(id as TabId)} />
-        <MapBubble open={snap === "map"} onOpen={() => setSnap("map")} />
+        <MapBubble open={snap === "map"} onOpen={() => setSnap("map")} satellite={sat} circuit={circuit} />
       </div>
     </div>
   );

@@ -251,7 +251,7 @@ body { background: #6f7a68; letter-spacing: 0; }
 
 /* terrain map: the world hillshade around the region's relief, toned to match it (and darkened with it in dark mode) */
 .terrain-tiles image { opacity: .9; }
-:root[data-theme="dark"] .map-area:not(.sat) .terrain-tiles { filter: invert(1) hue-rotate(180deg) brightness(.72) contrast(1.18) saturate(.55); }
+:root[data-theme="dark"] .map-area:not(.sat) .terrain-tiles { filter: url(#map-dark); }
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .map-area:not(.sat) .terrain-tiles { filter: invert(1) hue-rotate(180deg) brightness(.72) contrast(1.18) saturate(.55); }
+  :root:not([data-theme="light"]) .map-area:not(.sat) .terrain-tiles { filter: url(#map-dark); }
 }

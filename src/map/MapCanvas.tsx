@@ -50,19 +50,19 @@ const ROADS_TILE = (z: number, x: number, y: number) => `https://server.arcgison
 /** Cities around the circuits, for orientation (as on Google's map). Not stops; not clickable.
  *  Positions: route checkpoints (scroll-route-demo) where available, else Wikipedia. */
 const CITIES: { name: string; at: [number, number]; rank: 1 | 2 }[] = [
-  { name: "Srinagar", at: [74.7973, 34.0837], rank: 1 }, { name: "Jammu", at: [74.857, 32.7266], rank: 1 },
-  { name: "Gilgit", at: [74.3144, 35.9208], rank: 1 }, { name: "Skardu", at: [75.6333, 35.2971], rank: 1 },
+  { name: "Srinagar", at: [74.7973, 34.0837], rank: 1 }, 
+  { name: "Gilgit", at: [74.3144, 35.9208], rank: 1 }, 
   { name: "Muzaffarabad", at: [73.4711, 34.37], rank: 2 }, { name: "Baramulla", at: [74.3636, 34.198], rank: 2 },
   { name: "Gulmarg", at: [74.3805, 34.0484], rank: 2 }, { name: "Pahalgam", at: [75.315, 34.0161], rank: 2 },
   { name: "Sonamarg", at: [75.2931, 34.3032], rank: 2 }, { name: "Anantnag", at: [75.1487, 33.7311], rank: 2 },
   { name: "Dras", at: [75.7587, 34.4319], rank: 2 }, { name: "Kishtwar", at: [75.7662, 33.3116], rank: 2 },
-  { name: "Kathua", at: [75.5254, 32.3693], rank: 2 }, { name: "Pathankot", at: [75.6421, 32.2643], rank: 1 },
+  { name: "Kathua", at: [75.5254, 32.3693], rank: 2 }, 
   { name: "Chamba", at: [76.1258, 32.5534], rank: 2 }, { name: "Dharamshala", at: [76.3234, 32.219], rank: 1 },
   { name: "Kullu", at: [77.1095, 31.9578], rank: 2 }, { name: "Mandi", at: [76.932, 31.7087], rank: 2 },
-  { name: "Hamirpur", at: [76.5213, 31.6862], rank: 2 }, { name: "Amritsar", at: [74.8723, 31.634], rank: 1 },
+  { name: "Hamirpur", at: [76.5213, 31.6862], rank: 2 }, 
   { name: "Lahore", at: [74.3587, 31.5204], rank: 1 }, { name: "Sialkot", at: [74.5229, 32.4945], rank: 2 },
-  { name: "Jalandhar", at: [75.5762, 31.326], rank: 2 }, { name: "Ludhiana", at: [75.8573, 30.901], rank: 1 },
-  { name: "Dehradun", at: [78.0322, 30.3165], rank: 1 }, { name: "Uttarkashi", at: [78.4437, 30.7306], rank: 2 },
+  { name: "Jalandhar", at: [75.5762, 31.326], rank: 2 }, 
+  { name: "Uttarkashi", at: [78.4437, 30.7306], rank: 2 },
 ];
 
 /** Web Mercator tiles covering the panel at the current zoom, placed in screen space. */
@@ -285,6 +285,13 @@ export const MapCanvas = forwardRef<MapHandle, Props>(function MapCanvas(props, 
           const el = e.target as Element;
           if (el === svgRef.current || el.tagName === "image" || el.closest(".base") || el.closest(".sat-tiles")) { props.onSelectLocation(null); props.onBackground?.(); }
         }}>
+        <defs>
+          {/* dark mode for the plain map: one colour matrix equal to invert(1) hue-rotate(180deg) brightness(.72)
+              contrast(1.18) saturate(.55). As an SVG filter it works in Safari, which ignores CSS filter functions on SVG. */}
+          <filter id="map-dark" colorInterpolationFilters="sRGB">
+            <feColorMatrix type="matrix" values="0.1868 -0.9416 -0.0948 0 0.7596  -0.2805 -0.4743 -0.0948 0 0.7596  -0.2805 -0.9416 0.3725 0 0.7596  0 0 0 1 0" />
+          </filter>
+        </defs>
         {props.basemap !== "satellite" && <SatelliteTiles key="hillshade" project={project} t={t} size={size} url={HILLSHADE_TILE} maxZoom={13} className="sat-tiles terrain-tiles" />}
         {props.basemap === "satellite" && <SatelliteTiles key={props.imagery?.tile(1, 0, 0) ?? "esri"} project={project} t={t} size={size}
           url={props.imagery?.tile} maxZoom={props.imagery?.maxZoom} />}

@@ -25,6 +25,8 @@ interface Props {
   /** the map fills the window; the toggle lives in the map controls */
   full: boolean;
   onFull(): void;
+  /** told whether a satellite basemap is showing, so the phone's map bubble can match it */
+  onSatellite?(sat: boolean): void;
 }
 
 const region = REGIONS[DEFAULT_REGION];
@@ -42,7 +44,7 @@ const CIRCUIT_BOUNDS = Object.fromEntries(region.data.circuits.map((c) => {
 }));
 
 /** The route map in the right panel, with search, circuit toggles, category filters and a place card. */
-export function MapPanel({ kinds, onKinds, selected, circuit, onCircuit, onSelect, onOpenPlace, full, onFull }: Props) {
+export function MapPanel({ kinds, onKinds, selected, circuit, onCircuit, onSelect, onOpenPlace, full, onFull, onSatellite }: Props) {
   const map = useRef<MapHandle>(null);
   // desktop: the map runs under the glass sidebar and reading panel; this is how far they reach
   const [inset, setInset] = useState(0);
@@ -85,6 +87,7 @@ export function MapPanel({ kinds, onKinds, selected, circuit, onCircuit, onSelec
   const onAppleError = () => { setAppleFailed(true); setBase((b) => (b === "apple" ? "esri" : b)); setLastSat("esri"); };
   const [session, setSession] = useState<string | null>(null);
   const satellite = base !== "terrain";
+  useEffect(() => { onSatellite?.(satellite); }, [satellite]);
   const chooseBase = (id: BasemapId) => { setBase(id); if (id !== "terrain") setLastSat(id); };
   useEffect(() => { if (base === "google" && !session) googleSessionToken().then(setSession); }, [base]);
   const bm = BASEMAP_BY_ID[base];
