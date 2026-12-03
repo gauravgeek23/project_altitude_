@@ -172,7 +172,8 @@ body, button, input, select, textarea { font-family: var(--font); }
 .ios-circuits { display: grid; gap: 16px; }
 .ios-circuit { background: var(--group); border-radius: 18px; overflow: hidden; }
 .ios-circuit-head { position: relative; display: block; width: 100%; aspect-ratio: 16 / 8; padding: 0; border: 0; background: color-mix(in srgb, var(--c) 35%, #1c1c1e); cursor: pointer; text-align: left; }
-.ios-circuit-photo { margin: 0; position: absolute; inset: 0; }
+.ios-circuit-photo { margin: 0; position: absolute; inset: 0; height: auto !important; aspect-ratio: auto !important; }
+.ios-circuit-head { overflow: hidden; }
 .ios-circuit-photo img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .6s cubic-bezier(.23,1,.32,1); }
 .ios-circuit-head:hover .ios-circuit-photo img { transform: scale(1.03); }
 .ios-circuit-head::after { content: ""; position: absolute; inset: 35% 0 0; background: linear-gradient(transparent, rgba(0,0,0,.7)); }

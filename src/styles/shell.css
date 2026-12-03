@@ -123,7 +123,7 @@ body { overflow: hidden; }
 /* in the panel (tablet and desktop): floats at the foot of the page */
 .glassnav.in-panel { position: absolute; z-index: 3; left: 12px; right: 12px; bottom: 12px; }
 @media (min-width: 700px) { .app.shell .content-inner { padding-bottom: 96px; } }
-.glassnav.on-phone { display: none; }
+.glassnav.on-phone, .phone-dock { display: none; }
 
 /* ---------- map overlays start to the right of the panel (the inset is measured in MapPanel) */
 .app.shell .map-area .map-top, .app.shell .map-area .scale-bar, .app.shell .map-area .attribution, .app.shell .map-area .map-card.docked { left: calc(var(--inset, 0px) + 12px); }
@@ -133,27 +133,38 @@ body { overflow: hidden; }
 .app.shell .topbar, .app.shell .switcher, .app.shell .drawer-wrap, .app.shell > .sidebar { display: none !important; }
 
 /* ---------- phone: the map is home; the pages rise over it as a sheet, under a floating glass tab bar */
-.sheet-probe { position: fixed; visibility: hidden; pointer-events: none; height: var(--sheet-h); }
-.sheet-probe.map, .app.shell[data-snap="map"] { --sheet-h: 0px; --map-b: calc(96px + env(safe-area-inset-bottom, 0px)); }
-.sheet-probe.half, .app.shell[data-snap="half"] { --sheet-h: 56dvh; --map-b: calc(56dvh + 12px); }
-.sheet-probe.full, .app.shell[data-snap="full"] { --sheet-h: calc(100dvh - 56px - env(safe-area-inset-top, 0px)); --map-b: 12px; }
+.app.shell { --map-b: calc(96px + env(safe-area-inset-bottom, 0px)); }
+.sheet-scrim { display: none; }
 
 @media (max-width: 699px) {
+  /* the open sheet: 90% of the screen, stacked over the map the way iOS stacks a sheet over the page under it */
   .app.shell > .panel {
-    top: auto; left: 0; right: 0; bottom: 0; width: auto; height: var(--sheet-h);
-    border-radius: 24px 24px 0 0; transition: height .42s cubic-bezier(.23, 1, .32, 1), box-shadow .3s;
-    box-shadow: 0 -6px 30px rgba(0, 0, 0, .25), inset 0 .5px 0 rgba(255, 255, 255, .3);
+    top: auto; left: 0; right: 0; bottom: 0; width: auto; height: 90dvh;
+    border-radius: 28px 28px 0 0; transform: translateY(0);
+    transition: transform .5s cubic-bezier(.32, .72, 0, 1);
+    box-shadow: 0 -10px 40px rgba(0, 0, 0, .3), inset 0 .5px 0 rgba(255, 255, 255, .3);
   }
-  .app.shell[data-snap="map"]:not(.dragging) > .panel { box-shadow: none; }
+  .app.shell[data-snap="map"] > .panel { transform: translateY(calc(100% + 24px)); box-shadow: none; }
+  /* the map behind it shrinks back, rounds its corners and dims, in step with the sheet (--lift: 0 down, 1 up) */
+  .app.shell > .map-col {
+    transform: translateY(calc(var(--lift) * (env(safe-area-inset-top, 0px) + 10px))) scale(calc(1 - var(--lift) * .07));
+    transform-origin: 50% 0; border-radius: calc(var(--lift) * 22px); overflow: hidden;
+    transition: transform .5s cubic-bezier(.32, .72, 0, 1), border-radius .5s cubic-bezier(.32, .72, 0, 1);
+  }
+  .sheet-scrim { display: block; position: fixed; inset: 0; z-index: 1; background: #000; opacity: calc(var(--lift) * .4);
+    pointer-events: none; transition: opacity .5s cubic-bezier(.32, .72, 0, 1); }
+  .app.shell[data-snap="open"] .sheet-scrim { pointer-events: auto; }
+  body { background: #000; }
+  .app.shell.dragging > .map-col, .app.shell.dragging .sheet-scrim { transition: none; }
   .app.shell.dragging > .panel { transition: none; }
   .glassnav.in-panel { display: none; }
-  .glassnav.on-phone {
-    display: grid; position: fixed; z-index: 5; left: 14px; right: 14px; bottom: calc(14px + env(safe-area-inset-bottom, 0px));
-    max-width: 440px; margin: 0 auto;
-  }
+  /* the dock: the four-tab capsule, and the round map bubble beside it */
+  .phone-dock { display: flex; align-items: center; gap: 10px; position: fixed; z-index: 5; left: 14px; right: 14px; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); max-width: 460px; margin: 0 auto; }
+  .glassnav.on-phone { display: grid; flex: 1; min-width: 0; }
+  .phone-dock .map-bubble { display: block; }
   /* the map item: a little larger, the centre of the bar */
   .glassnav.on-phone a.is-map .nav-icon { margin-top: -1px; }
-  .glassnav.on-phone.mini { transform: scale(.9); transform-origin: 50% 100%; }
+  .phone-dock.mini .map-bubble-btn { width: 48px; height: 48px; padding: 3px; }
   .panel-head { height: 64px; padding-top: 10px; touch-action: none; cursor: grab; }
   .grab { display: block; position: absolute; top: 0; left: 50%; transform: translateX(-50%); width: 64px; height: 18px; padding: 0; border: 0; background: none; cursor: grab; }
   .grab::after { content: ""; position: absolute; left: 50%; top: 6px; width: 36px; height: 5px; margin-left: -18px; border-radius: 999px; background: rgba(120, 120, 128, .45); }
@@ -162,9 +173,68 @@ body { overflow: hidden; }
 
   /* the map's own controls stay clear of the sheet and the tab bar */
   .app.shell .map-area .map-top { top: calc(10px + env(safe-area-inset-top, 0px)); left: 10px; max-width: calc(100% - 70px); }
-  .app.shell .map-area .scale-bar { bottom: var(--map-b); left: 12px; transition: bottom .42s cubic-bezier(.23, 1, .32, 1); }
+  .app.shell .map-area .scale-bar { bottom: var(--map-b); left: 12px; }
   .app.shell .map-area .attribution { bottom: calc(var(--map-b) - 12px); left: 12px; }
   .app.shell .map-area .map-card.docked { left: 10px; right: 10px; bottom: calc(var(--map-b) + 30px); }
   .app.shell .map-controls { top: calc(10px + env(safe-area-inset-top, 0px)); right: 10px; }
 }
-@media (prefers-reduced-motion: reduce) { .app.shell > .panel, .app.shell .map-area .scale-bar { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .app.shell > .panel, .app.shell > .map-col, .sheet-scrim { transition: none; } }
+
+/* ---------- the map bubble (phone): the tab bar's glass, made round, with the real map in it as the droplet.
+   It borrows the bar's tokens (tint, rim, shadow, ink, accent) so the two read as one set. */
+.map-bubble { display: none; position: relative; flex: none; }
+.map-bubble-btn {
+  /* the same custom properties the bar sets, so light and dark follow it */
+  --tint-fill: rgba(255, 255, 255, .34); --nav-on: #007aff; --rim-hi: rgba(255, 255, 255, .95); --rim-lo: rgba(255, 255, 255, .22); --light: 135deg;
+  position: relative; isolation: isolate; display: block; width: 64px; height: 64px; padding: 4px; border: 0; border-radius: 999px; cursor: pointer;
+  background: var(--tint-fill);
+  -webkit-backdrop-filter: blur(9px) saturate(200%) brightness(1.08); backdrop-filter: blur(9px) saturate(200%) brightness(1.08);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, .16), 0 1px 3px rgba(0, 0, 0, .08), inset 0 0 14px rgba(255, 255, 255, .32);
+  transition: width .35s cubic-bezier(.3, 1.3, .5, 1), height .35s cubic-bezier(.3, 1.3, .5, 1), transform .3s cubic-bezier(.3, 1.6, .5, 1);
+  -webkit-tap-highlight-color: transparent;
+}
+:root[data-theme="dark"] .map-bubble-btn { --tint-fill: rgba(28, 28, 30, .38); --nav-on: #0a84ff; --rim-hi: rgba(255, 255, 255, .55); --rim-lo: rgba(255, 255, 255, .1);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, .45), inset 0 0 14px rgba(255, 255, 255, .07); }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .map-bubble-btn { --tint-fill: rgba(28, 28, 30, .38); --nav-on: #0a84ff; --rim-hi: rgba(255, 255, 255, .55); --rim-lo: rgba(255, 255, 255, .1);
+    box-shadow: 0 10px 28px rgba(0, 0, 0, .45), inset 0 0 14px rgba(255, 255, 255, .07); }
+}
+.map-bubble-btn:active { transform: scale(.93); }
+.map-bubble-btn:active .map-bubble-disc { transform: scale(1.08); }
+/* the map, inset like the droplet on the open tab, with the droplet's own soft edge */
+.map-bubble-disc { position: relative; z-index: 1; display: block; width: 100%; height: 100%; border-radius: 999px; overflow: hidden; background: #c9cdc4;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .6), inset 0 0 0 .5px rgba(255, 255, 255, .4), 0 2px 6px rgba(0, 0, 0, .12);
+  transition: transform .3s cubic-bezier(.3, 1.6, .5, 1), box-shadow .25s; }
+.map-bubble-map { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.map-bubble-map image { filter: saturate(.85) brightness(1.05); }
+:root[data-theme="dark"] .map-bubble-map image { filter: invert(1) hue-rotate(180deg) brightness(.75) contrast(1.15) saturate(.5); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .map-bubble-map image { filter: invert(1) hue-rotate(180deg) brightness(.75) contrast(1.15) saturate(.5); } }
+/* the map drifts slowly, so it reads as live rather than a picture */
+.map-bubble-drift { animation: bubble-drift 14s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: 54% 45%; }
+@keyframes bubble-drift { from { transform: scale(1.05) translate(-1.2%, .8%); } to { transform: scale(1.2) translate(1.5%, -1.2%); } }
+.map-bubble-you { fill: #fff; stroke: var(--nav-on, #0a84ff); stroke-width: .06; animation: bubble-you 1.8s ease-out infinite; transform-box: fill-box; transform-origin: center; }
+@keyframes bubble-you { 0%, 100% { opacity: 1; } 50% { opacity: .5; } }
+/* the label in the tab bar's own type, on a strip of frost at the foot of the map */
+.map-bubble-label { position: absolute; left: 0; right: 0; bottom: 0; padding: 9px 0 4px; text-align: center;
+  font-size: 10.5px; line-height: 12px; font-weight: 600; letter-spacing: .01em; color: rgba(0, 0, 0, .88);
+  background: linear-gradient(rgba(255, 255, 255, 0), rgba(255, 255, 255, .78) 55%); transition: opacity .2s, color .2s; }
+:root[data-theme="dark"] .map-bubble-label { color: rgba(255, 255, 255, .92); background: linear-gradient(rgba(28, 28, 30, 0), rgba(28, 28, 30, .78) 55%); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .map-bubble-label { color: rgba(255, 255, 255, .92); background: linear-gradient(rgba(28, 28, 30, 0), rgba(28, 28, 30, .78) 55%); } }
+.phone-dock.mini .map-bubble-label { opacity: 0; }
+/* open: the label takes the accent, as the open tab does, and the map sits a touch deeper */
+.map-bubble.on .map-bubble-label { color: var(--nav-on); }
+.map-bubble.on .map-bubble-disc { box-shadow: inset 0 0 0 1.5px var(--nav-on), 0 2px 6px rgba(0, 0, 0, .12); }
+/* closed: a slow glint runs round the rim, the hint that it can be tapped */
+.map-bubble:not(.on) .glassnav-rim { animation: rim-glint 5s linear infinite; }
+@property --light { syntax: "<angle>"; inherits: true; initial-value: 135deg; }
+@keyframes rim-glint { from { --light: 135deg; } to { --light: 495deg; } }
+/* first visit: a small tip above the bubble, in the same glass */
+.map-bubble-tip { position: absolute; right: 0; bottom: calc(100% + 10px); white-space: nowrap; padding: 8px 13px; border-radius: 14px;
+  font-size: 13px; font-weight: 600; color: rgba(0, 0, 0, .88); background: rgba(255, 255, 255, .62);
+  -webkit-backdrop-filter: blur(12px) saturate(180%); backdrop-filter: blur(12px) saturate(180%);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, .16), inset 0 1px 0 rgba(255, 255, 255, .85), inset 0 0 0 .5px rgba(255, 255, 255, .6);
+  animation: tip-in .4s cubic-bezier(.3, 1.4, .5, 1); }
+:root[data-theme="dark"] .map-bubble-tip { color: #fff; background: rgba(44, 44, 46, .62); box-shadow: 0 8px 22px rgba(0, 0, 0, .4), inset 0 1px 0 rgba(255, 255, 255, .2), inset 0 0 0 .5px rgba(255, 255, 255, .14); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .map-bubble-tip { color: #fff; background: rgba(44, 44, 46, .62); box-shadow: 0 8px 22px rgba(0, 0, 0, .4), inset 0 1px 0 rgba(255, 255, 255, .2), inset 0 0 0 .5px rgba(255, 255, 255, .14); } }
+@keyframes tip-in { from { opacity: 0; transform: translateY(6px) scale(.95); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .map-bubble-drift, .map-bubble-you, .map-bubble .glassnav-rim, .map-bubble-tip { animation: none; } }
