@@ -10,8 +10,20 @@ import { MapIcon, type IconKind } from "../components/icons";
 const TYPE_OF: Record<string, IconKind> = Object.fromEntries(ALL_PLACES.filter((p) => p.mapId).map((p) => [p.mapId!, p.type]));
 export const iconOf = (l: MapLocation): IconKind =>
   TYPE_OF[l.id] ?? ({ town: "village", pass: "pass", peak: "peak", lake: "lake", poi: "landmark", monastery: "monastery", via: "landmark" } as const)[l.kind];
-/** zoom at which each tier of places appears */
-const TIER_ZOOM = [0, 0, 2.2, 4];
+/**
+ * Places unveil by importance as you zoom, like states giving way to cities. The opening view (zoom ≤ 1)
+ * shows only the anchors; the main towns and famous passes come next, then the rest of tier 1, then tiers 2 and 3.
+ */
+const ANCHORS = new Set(["leh", "manali", "chandigarh", "umling-la", "kargil", "padum", "diskit", "kaza", "shimla", "pangong-tso", "tso-moriri", "khardung-la"]);
+const MAJOR = new Set([
+  "turtuk", "hanle", "nyoma", "darcha", "kalpa", "chitkul", "tabo", "nako", "lamayuru", "hemis", "siachen-bc", "atal-tunnel",
+  "chang-la", "baralacha-la", "rohtang-la", "kunzum-la", "taglang-la", "pensi-la", "shinku-la", "chandratal", "tso-kar", "nun",
+]);
+/** zoom at which each level appears: anchors, major, the rest of tier 1, tier 2, tier 3 */
+const LEVEL_ZOOM = [0, 1.5, 2.3, 3.2, 4.6];
+const levelOf = (l: MapLocation) => l.hub || l.accent || ANCHORS.has(l.id) ? 0 : MAJOR.has(l.id) ? 1 : (l.tier ?? 1) <= 1 ? 2 : l.tier === 2 ? 3 : 4;
+/** monastery and fuel icons wait for the first step in, so the opening view stays clean */
+const ICON_ZOOM = 1.5;
 
 interface Props {
   region: RegionData;
@@ -54,7 +66,7 @@ export function LocationMarkers({ region, project, transform, size, selected, ac
 
   // the tiers thin the map out (a few main monasteries, the smaller villages as you zoom in); with a single kind
   // ticked, every place of that kind is on the map at every zoom
-  const items: Item[] = locs.filter(({ l, fuelOnly }) => l.id === selected || fuelOnly || showAll || transform.k >= TIER_ZOOM[l.tier ?? 1]).map(({ l, xy, on, fuelOnly }) => {
+  const items: Item[] = locs.filter(({ l, fuelOnly }) => l.id === selected || showAll || (fuelOnly && transform.k >= ICON_ZOOM) || transform.k >= LEVEL_ZOOM[levelOf(l)] && (l.kind !== "monastery" || transform.k >= ICON_ZOOM)).map(({ l, xy, on, fuelOnly }) => {
     const [x, y] = transform.apply(xy);
     const onVisible = on.some((id) => visible.has(id));
     const onActive = activeCircuit ? on.includes(activeCircuit) : false;

@@ -72,11 +72,11 @@ export function MapPanel({ kinds, onKinds, selected, circuit, onCircuit, onSelec
     return () => { removeEventListener("pointerdown", down, true); removeEventListener("keydown", key); };
   }, [panel]);
   const fuel = kinds.has("fuel");
-  // satellite first; Apple Maps when its token is set and it loaded
+  // the map opens on Terrain; the satellite switch goes to Apple Maps when its token is set and it loaded, else Esri
   const [appleFailed, setAppleFailed] = useState(false);
-  const [base, setBase] = useState<BasemapId>(BASEMAP_BY_ID.apple.available ? "apple" : "esri");
+  const [base, setBase] = useState<BasemapId>("terrain");
   const [lastSat, setLastSat] = useState<BasemapId>(BASEMAP_BY_ID.apple.available ? "apple" : "esri");
-  const onAppleError = () => { setAppleFailed(true); setBase("esri"); setLastSat("esri"); };
+  const onAppleError = () => { setAppleFailed(true); setBase((b) => (b === "apple" ? "esri" : b)); setLastSat("esri"); };
   const [session, setSession] = useState<string | null>(null);
   const satellite = base !== "terrain";
   const chooseBase = (id: BasemapId) => { setBase(id); if (id !== "terrain") setLastSat(id); };

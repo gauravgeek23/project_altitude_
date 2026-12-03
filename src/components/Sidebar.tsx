@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import { FOOTER_PAIR, NAV, type TabId } from "../nav";
+import { NAV, type TabId } from "../nav";
 import { Logo } from "./Logo";
 import { NavIcon } from "./icons";
 import { PrayerFlags } from "./PrayerFlags";
@@ -69,10 +69,6 @@ export function Sidebar({ tab, onTab, variant = "rail", onClose, footer }: Props
           {portrait ? <img src={portrait.thumb} alt="" style={{ objectPosition: portrait.focus }} /> : <span className="nav-avatar"><NavIcon id="creator" /></span>}
           <span><b>Gaurav Kumar</b><small>Meet the creator</small></span>
         </a>
-        <p className="nav-small">{FOOTER_PAIR.map((i, k) => (
-          <span key={i.id}>{k > 0 && <span className="nav-dot" aria-hidden="true">·</span>}
-            <a href={`#${i.id}`} className={"nav-link" + (tab === i.id ? " active" : "")} onClick={(e) => { e.preventDefault(); onTab(i.id); }}>{i.label}</a></span>
-        ))}</p>
         {footer && <div className="nav-theme">{footer}</div>}
       </div>
     </nav>
