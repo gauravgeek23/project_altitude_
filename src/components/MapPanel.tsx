@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { MapCanvas, type MapHandle } from "../map/MapCanvas";
 import { MapControls } from "../map/MapControls";
+import { AppleMap } from "../map/AppleMap";
 import { DEFAULT_REGION, REGIONS } from "../map/data/regions";
 import { ALL_PLACES, BY_ID, CIRCUIT_META, CIRCUIT_ORDER, TYPE_LABEL } from "../content/places";
 import { FilterIcon, PlaceIcon } from "./icons";
@@ -42,6 +43,21 @@ const CIRCUIT_BOUNDS = Object.fromEntries(region.data.circuits.map((c) => {
 /** The route map in the right panel, with search, circuit toggles, category filters and a place card. */
 export function MapPanel({ kinds, onKinds, selected, circuit, onCircuit, onSelect, onOpenPlace, full, onFull }: Props) {
   const map = useRef<MapHandle>(null);
+  // desktop: the map runs under the glass sidebar and reading panel; this is how far they reach
+  const [inset, setInset] = useState(0);
+  useEffect(() => {
+    const measure = () => {
+      const c = document.querySelector<HTMLElement>(".app > .content");
+      const wide = matchMedia("(min-width: 900px)").matches;
+      setInset(!full && wide && c && c.offsetWidth > 0 ? Math.round(c.getBoundingClientRect().right) : 0);
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    const c = document.querySelector(".app > .content");
+    if (c) ro.observe(c);
+    addEventListener("resize", measure);
+    return () => { ro.disconnect(); removeEventListener("resize", measure); };
+  }, [full]);
   const [hover, setHover] = useState<string | null>(null);
   const [kmPerPx, setKmPerPx] = useState(1);
   const [q, setQ] = useState("");
@@ -56,8 +72,11 @@ export function MapPanel({ kinds, onKinds, selected, circuit, onCircuit, onSelec
     return () => { removeEventListener("pointerdown", down, true); removeEventListener("keydown", key); };
   }, [panel]);
   const fuel = kinds.has("fuel");
-  const [base, setBase] = useState<BasemapId>("terrain");
-  const [lastSat, setLastSat] = useState<BasemapId>("esri");
+  // satellite first; Apple Maps when its token is set and it loaded
+  const [appleFailed, setAppleFailed] = useState(false);
+  const [base, setBase] = useState<BasemapId>(BASEMAP_BY_ID.apple.available ? "apple" : "esri");
+  const [lastSat, setLastSat] = useState<BasemapId>(BASEMAP_BY_ID.apple.available ? "apple" : "esri");
+  const onAppleError = () => { setAppleFailed(true); setBase("esri"); setLastSat("esri"); };
   const [session, setSession] = useState<string | null>(null);
   const satellite = base !== "terrain";
   const chooseBase = (id: BasemapId) => { setBase(id); if (id !== "terrain") setLastSat(id); };
@@ -103,11 +122,17 @@ export function MapPanel({ kinds, onKinds, selected, circuit, onCircuit, onSelec
   const sel = selected ? BY_ID[selected] : null;
   const elev = selected ? terrain[selected] : undefined;
   return (
-    <div className={"map-area" + (satellite ? " sat" : "")}>
+    <div className={"map-area" + (satellite ? " sat" : "") + (base === "apple" && !appleFailed ? " apple" : "")} style={{ ["--inset" as string]: `${inset}px` }}>
+      {base === "apple" && !appleFailed ? (
+        <AppleMap ref={map} region={region} visible={visible} activeCircuit={circuit ?? hover} selectedLocation={selected} kinds={kinds}
+          onSelectCircuit={(id) => { if (id !== circuit) pick(id as CircuitId); }} onSelectLocation={onSelect} onScale={setKmPerPx}
+          onBackground={() => { if (circuit) pick(null); }} onError={onAppleError} insetLeft={inset} />
+      ) : (
       <MapCanvas ref={map} region={region} visible={visible} activeCircuit={circuit ?? hover} selectedLocation={selected}
         showClaims={false} onHoverCircuit={setHover} onSelectCircuit={(id) => { if (id !== circuit) pick(id as CircuitId); }} kinds={kinds} showAll={kinds.size === 1} fuel={fuel}
         onSelectLocation={onSelect} onScale={setKmPerPx}
-        onBackground={() => { if (circuit) pick(null); }} basemap={satellite && (base !== "google" || session) ? "satellite" : "terrain"} imagery={imagery} />
+        onBackground={() => { if (circuit) pick(null); }} basemap={satellite && (base !== "google" || session) ? "satellite" : "terrain"} imagery={imagery} insetLeft={inset} />
+      )}
 
 
       <div className="map-top" ref={top}>
@@ -132,7 +157,7 @@ export function MapPanel({ kinds, onKinds, selected, circuit, onCircuit, onSelec
         {panel && (
           <div className="layers">
             <p className="layers-title">Map</p>
-            <div className="opts">{BASEMAPS.filter((b) => b.available).map((b) => (
+            <div className="opts">{BASEMAPS.filter((b) => b.available && !(b.id === "apple" && appleFailed)).map((b) => (
               <label key={b.id} className="opt"><input type="radio" name="basemap" checked={base === b.id} onChange={() => chooseBase(b.id)} />{b.label}</label>
             ))}</div>
             <p className="layers-title">Show</p>

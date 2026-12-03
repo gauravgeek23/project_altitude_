@@ -5,7 +5,7 @@
  *
  * Every provider's attribution is shown on the map while it is in use.
  */
-export type BasemapId = "terrain" | "esri" | "s2" | "nasa" | "maptiler" | "mapbox" | "google";
+export type BasemapId = "terrain" | "apple" | "esri" | "s2" | "nasa" | "maptiler" | "mapbox" | "google";
 
 export interface Basemap {
   id: BasemapId;
@@ -23,9 +23,16 @@ const env = import.meta.env;
 const MAPTILER = env.VITE_MAPTILER_KEY as string | undefined;
 const MAPBOX = env.VITE_MAPBOX_TOKEN as string | undefined;
 const GOOGLE = env.VITE_GOOGLE_MAPS_KEY as string | undefined;
+/** Apple MapKit JS: a JWT made with a Maps ID and private key from the Apple Developer account */
+export const MAPKIT_TOKEN = env.VITE_MAPKIT_TOKEN as string | undefined;
 
 export const BASEMAPS: Basemap[] = [
   { id: "terrain", label: "Terrain", note: "Shaded relief from the elevation model.", attribution: "Terrain: AWS Terrain Tiles", maxZoom: 22, available: true },
+  {
+    // MapKit JS draws its own map (no raster tiles), so it is rendered by AppleMap instead of the SVG map
+    id: "apple", label: "Apple Maps", note: "Apple MapKit JS, hybrid satellite. Needs VITE_MAPKIT_TOKEN.",
+    attribution: "Apple Maps", maxZoom: 20, available: Boolean(MAPKIT_TOKEN),
+  },
   {
     id: "esri", label: "Esri", note: "Sharpest free imagery; free to display with attribution.",
     attribution: "Imagery: Esri, Maxar, Earthstar Geographics", maxZoom: 18, available: true,

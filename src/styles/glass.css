@@ -1,0 +1,257 @@
+/* Glass theme, in the manner of a native maps app: the three columns float as rounded, frosted panels
+   over a blurred view of the terrain, and every control on the map is a translucent capsule or circle.
+   Loaded after app.css and dark.css; it only restyles, so removing the import brings the old look back. */
+
+:root {
+  --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Helvetica, Arial, system-ui, sans-serif;
+  --glass: rgba(246, 247, 249, .72);
+  --glass-strong: rgba(250, 251, 252, .86);
+  --glass-control: rgba(255, 255, 255, .78);
+  --glass-edge: rgba(255, 255, 255, .55);
+  --glass-line: rgba(0, 0, 0, .07);
+  --glass-shadow: 0 10px 30px rgba(15, 20, 30, .16), 0 1px 2px rgba(15, 20, 30, .08);
+  --glass-blur: saturate(180%) blur(24px);
+  --glass-hover: rgba(0, 0, 0, .06);
+  --glass-active: rgba(0, 0, 0, .09);
+  --tint: #0a84ff;
+  --backdrop-tint: rgba(232, 236, 230, .45);
+  --gap: 8px;
+  --radius: 18px;
+  --card: rgba(255, 255, 255, .62);
+  --soft: rgba(0, 0, 0, .055);
+  --float: var(--glass-control);
+}
+:root[data-theme="dark"] {
+  --glass: rgba(30, 32, 36, .66);
+  --glass-strong: rgba(34, 36, 40, .84);
+  --glass-control: rgba(44, 46, 50, .74);
+  --glass-edge: rgba(255, 255, 255, .10);
+  --glass-line: rgba(255, 255, 255, .08);
+  --glass-shadow: 0 12px 34px rgba(0, 0, 0, .45), 0 1px 2px rgba(0, 0, 0, .4);
+  --glass-hover: rgba(255, 255, 255, .07);
+  --glass-active: rgba(255, 255, 255, .11);
+  --tint: #0a84ff;
+  --backdrop-tint: rgba(8, 10, 12, .55);
+  --card: rgba(255, 255, 255, .055);
+  --soft: rgba(255, 255, 255, .08);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --glass: rgba(30, 32, 36, .66);
+    --glass-strong: rgba(34, 36, 40, .84);
+    --glass-control: rgba(44, 46, 50, .74);
+    --glass-edge: rgba(255, 255, 255, .10);
+    --glass-line: rgba(255, 255, 255, .08);
+    --glass-shadow: 0 12px 34px rgba(0, 0, 0, .45), 0 1px 2px rgba(0, 0, 0, .4);
+    --glass-hover: rgba(255, 255, 255, .07);
+    --glass-active: rgba(255, 255, 255, .11);
+    --backdrop-tint: rgba(8, 10, 12, .55);
+    --card: rgba(255, 255, 255, .055);
+    --soft: rgba(255, 255, 255, .08);
+  }
+}
+/* browsers without backdrop-filter get solid panels, so text never sits on a busy picture */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :root { --glass: #f4f5f7; --glass-strong: #f8f9fa; --glass-control: #ffffff; }
+  :root[data-theme="dark"] { --glass: #1e2024; --glass-strong: #222428; --glass-control: #2c2e32; }
+}
+
+/* ---------------- the backdrop: the region's relief, blurred, behind every panel */
+body { background: #6f7a68; letter-spacing: 0; }
+:root[data-theme="dark"] body { background: #15171a; }
+.app::before {
+  content: ""; position: fixed; inset: -60px; z-index: -1; pointer-events: none;
+  background: linear-gradient(var(--backdrop-tint), var(--backdrop-tint)), url("../map/data/generated/ladakh-himachal-terrain.jpg") center / cover no-repeat, #6f7a68;
+  filter: blur(40px) saturate(1.4);
+}
+
+/* the shared glass surface */
+.sidebar, .content, .map-top .search-row input, .sq-btn, .circuit-filter, .search-results, .layers,
+.map-controls button, .map-card, .full-pill, .scale-bar, .topbar, .switcher, .drawer {
+  -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
+}
+
+/* ---------------- desktop: the map fills the window; the sidebar and the reading panel float over it as glass */
+@media (min-width: 900px) {
+  .app { position: relative; isolation: isolate; gap: var(--gap); padding: var(--gap); height: 100%; }
+  .app::before { display: none; }
+  .map-col { position: fixed; inset: 0; z-index: 0; background: #1b1d20; }
+  .app > .sidebar, .content { position: relative; z-index: 1; }
+  .app > .sidebar, .content {
+    border-radius: var(--radius); overflow: hidden;
+    box-shadow: var(--glass-shadow), inset 0 0 0 .5px var(--glass-edge);
+  }
+  .app > .sidebar { overflow-y: auto; }
+  .content { overflow-y: auto; }
+  /* map overlays start to the right of the panels */
+  .map-area .map-top, .map-area .scale-bar, .map-area .attribution, .map-area .map-card.docked { left: calc(var(--inset, 0px) + 12px); }
+  .map-area .map-top { max-width: calc(100% - var(--inset, 0px) - 76px); }
+}
+
+/* ---------------- sidebar: big rows, hairlines between sections, the creator at the foot */
+.sidebar {
+  --sb-ink: #1d1d1f; --sb-dim: rgba(29, 29, 31, .62); --sb-line: rgba(0, 0, 0, .09);
+  --sb-glass: rgba(236, 239, 242, .58); --sb-pill: rgba(255, 255, 255, .62); --sb-hover: rgba(255, 255, 255, .38);
+}
+:root[data-theme="dark"] .sidebar {
+  --sb-ink: #f5f5f7; --sb-dim: rgba(235, 235, 245, .6); --sb-line: rgba(255, 255, 255, .09);
+  --sb-glass: rgba(28, 31, 36, .55); --sb-pill: rgba(255, 255, 255, .1); --sb-hover: rgba(255, 255, 255, .055);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .sidebar {
+    --sb-ink: #f5f5f7; --sb-dim: rgba(235, 235, 245, .6); --sb-line: rgba(255, 255, 255, .09);
+    --sb-glass: rgba(28, 31, 36, .55); --sb-pill: rgba(255, 255, 255, .1); --sb-hover: rgba(255, 255, 255, .055);
+  }
+}
+.app > .sidebar { background: var(--sb-glass); -webkit-backdrop-filter: saturate(180%) blur(30px); backdrop-filter: saturate(180%) blur(30px); padding: 26px 0 0; gap: 0; }
+.sidebar .sidebar-top { gap: 16px; }
+.sidebar .sidebar-head { padding: 0 20px; }
+.sidebar .nav-groups { gap: 0; margin: 0; }
+.sidebar .nav-group { gap: 2px; padding: 14px 12px; border-top: .5px solid var(--sb-line); }
+.sidebar .nav-title { padding: 0 12px 4px; font-size: 12px; font-weight: 600; color: var(--sb-dim); }
+.sidebar .nav-item { height: 40px; gap: 14px; padding: 0 12px; border-radius: 10px; font-size: 15px; font-weight: 400; color: var(--sb-dim); }
+.sidebar .nav-item .nav-icon { color: currentColor; opacity: .9; }
+.sidebar .nav-item.active { color: var(--sb-ink); font-weight: 500; }
+.sidebar .nav-pill { left: 12px; right: 12px; border-radius: 10px; background: var(--sb-pill); box-shadow: 0 1px 2px rgba(0, 0, 0, .06); }
+@media (hover: hover) and (pointer: fine) { .sidebar .nav-item:hover { background: var(--sb-hover); color: var(--sb-ink); } }
+.sidebar .nav-bottom { gap: 8px; padding: 12px 12px 14px; border-top: .5px solid var(--sb-line); }
+.sidebar .nav-creator { position: relative; gap: 10px; padding: 8px 30px 8px 8px; border-radius: 12px; color: var(--sb-ink); }
+.sidebar .nav-creator img, .sidebar .nav-avatar { width: 38px; height: 38px; }
+.sidebar .nav-creator b { font-size: 14px; font-weight: 600; letter-spacing: -.01em; }
+.sidebar .nav-creator small { white-space: nowrap; }
+.sidebar .nav-creator small { font-size: 13px; color: var(--sb-dim); }
+/* an up-down chevron at the end of the creator row */
+.sidebar .nav-creator::after {
+  content: ""; position: absolute; right: 12px; top: 50%; width: 14px; height: 14px; margin-top: -7px; background: var(--sb-dim);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m7 9 5-5 5 5M7 15l5 5 5-5'/%3E%3C/svg%3E") center / contain no-repeat;
+          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m7 9 5-5 5 5M7 15l5 5 5-5'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+.sidebar .nav-creator.active, .sidebar .nav-creator:hover { background: var(--sb-hover) !important; }
+.sidebar .nav-small { padding: 0 10px; }
+.sidebar .nav-theme { padding: 0 6px; }
+.sidebar .theme-btn { background: var(--sb-hover); color: var(--sb-ink); }
+.drawer .sidebar { --sb-glass: transparent; }
+
+/* ---------------- sidebar, in the native sidebar idiom */
+.sidebar { background: var(--glass); padding-top: 28px; }
+.nav-title { padding: 0 12px; font-size: 11.5px; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--grey); }
+.nav-item { height: 34px; border-radius: 8px; font-size: 14px; letter-spacing: 0; color: var(--ink); }
+.nav-item .nav-icon { color: var(--tint); opacity: 1; }
+.nav-item.active { font-weight: 600; }
+.nav-pill { border-radius: 8px; background: var(--glass-active); }
+@media (hover: hover) and (pointer: fine) { .nav-item:hover { background: var(--glass-hover); } }
+.nav-creator { border-radius: 10px; }
+.nav-creator.active, .nav-creator:hover { background: var(--glass-hover) !important; }
+.nav-link, .nav-small { color: var(--tint); }
+.theme-btn { border-radius: 999px; background: var(--glass-hover); color: var(--ink); }
+
+/* ---------------- reading panel */
+.content { background: var(--glass-strong); }
+.card, details.card { box-shadow: inset 0 0 0 .5px var(--glass-line); border-radius: 12px; }
+.chip { border-radius: 999px; }
+.callout, .rule-line { border-radius: 12px; }
+.text-btn, .place-link { color: var(--tint); text-decoration: none; }
+.text-btn:hover, .place-link:hover { text-decoration: underline; text-decoration-color: currentColor; }
+
+/* ---------------- map overlays */
+.map-col, .legend { --display: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Arial, sans-serif; }
+.map-top { top: 12px; left: 12px; gap: 8px; }
+
+/* search: a frosted capsule with a magnifier */
+.search-row { gap: 8px; }
+.search-row input {
+  height: 40px; border-radius: 12px; border: 0; padding: 0 14px 0 36px; font-size: 14px;
+  background: var(--glass-control) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%238e8e93' stroke-width='2.4' stroke-linecap='round'%3E%3Ccircle cx='10.5' cy='10.5' r='6.5'/%3E%3Cpath d='m20 20-4.6-4.6'/%3E%3C/svg%3E") 12px center no-repeat;
+  box-shadow: var(--glass-shadow), inset 0 0 0 .5px var(--glass-edge);
+}
+.search-row input::placeholder { color: #8e8e93; }
+.search-row input:focus { outline: none; box-shadow: var(--glass-shadow), 0 0 0 3px rgba(10, 132, 255, .35); }
+
+/* round glass buttons: the fuel and filter toggles, and the stack on the right */
+.sq-btn, .sq-btn.primary {
+  width: 40px; height: 40px; border-radius: 999px; border: 0; color: var(--ink);
+  background: var(--glass-control); box-shadow: var(--glass-shadow), inset 0 0 0 .5px var(--glass-edge);
+}
+.sq-btn:hover, .sq-btn.primary:hover { color: var(--tint); transform: none; box-shadow: var(--glass-shadow), inset 0 0 0 .5px var(--glass-edge); }
+.sq-btn.on, .sq-btn.primary.on, .sq-btn.primary.on:hover,
+:root[data-theme="dark"] .sq-btn.primary.on, :root[data-theme="dark"] .sq-btn.primary.on:hover { background: var(--tint); color: #fff; box-shadow: var(--glass-shadow); }
+.sq-btn.fuel.on { background: #30b05a; }
+
+.map-controls { top: 12px; right: 12px; gap: 10px; }
+.map-controls button {
+  width: 40px; height: 40px; border-radius: 999px; border: 0; display: grid; place-items: center; padding: 0;
+  font-size: 22px; font-weight: 300; color: var(--ink);
+  background: var(--glass-control); box-shadow: var(--glass-shadow), inset 0 0 0 .5px var(--glass-edge);
+}
+/* zoom in and out share one capsule, with a hairline between */
+.map-controls button:nth-child(1) { border-radius: 999px 999px 0 0; height: 42px; }
+.map-controls button:nth-child(2) { border-radius: 0 0 999px 999px; height: 42px; margin-top: -10px; position: relative; }
+.map-controls button:nth-child(2)::before { content: ""; position: absolute; left: 10px; right: 10px; top: 0; height: .5px; background: var(--glass-line); }
+.map-controls button:hover { color: var(--tint); }
+.map-controls button.sat.on { background: var(--tint); color: #fff; }
+
+/* circuits: a capsule of pills */
+.circuit-filter { gap: 2px; padding: 4px; border-radius: 999px; background: var(--glass-control); box-shadow: var(--glass-shadow), inset 0 0 0 .5px var(--glass-edge); }
+.cf { height: 30px; padding: 0 12px; border-radius: 999px; font-size: 13px; color: var(--ink); }
+@media (hover: hover) and (pointer: fine) { .cf:hover { background: var(--glass-hover); } }
+.cf.on { background: var(--tint); color: #fff; }
+.cf.on[style] { background: var(--c); color: #fff; text-shadow: 0 1px 1px rgba(0,0,0,.25); }
+
+/* dropdowns and the place card */
+.search-results, .layers, .map-card {
+  background: var(--glass-strong); border-radius: 16px;
+  box-shadow: var(--glass-shadow), inset 0 0 0 .5px var(--glass-edge);
+}
+.search-results { top: 48px; padding: 6px; }
+.search-results button { border-radius: 10px; }
+.search-results button:hover, .search-results button:focus-visible { background: var(--glass-hover); }
+.layers { top: 48px; padding: 12px 14px 14px; }
+.layers-title { font-size: 12px; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--grey); }
+.opt input { accent-color: var(--tint); }
+.map-card { padding: 12px 16px 14px; }
+.map-card-name { font-size: 17px; font-weight: 600; }
+.map-card .close { border-radius: 999px; background: var(--glass-hover); width: 26px; height: 26px; font-size: 12px; }
+
+/* scale bar and full-map pill */
+.scale-bar { left: 12px; bottom: 30px; border-radius: 999px; padding: 5px 10px; background: var(--glass-control); box-shadow: var(--glass-shadow); font-family: var(--display); font-size: 11px; }
+.full-pill, .full-pill.on {
+  right: 12px; bottom: 12px; height: 38px; border-radius: 999px; color: var(--ink);
+  background: var(--glass-control); box-shadow: var(--glass-shadow), inset 0 0 0 .5px var(--glass-edge);
+}
+.full-pill:hover { color: var(--tint); }
+.attribution { color: rgba(255, 255, 255, .85); text-shadow: 0 1px 2px rgba(0, 0, 0, .6); }
+.map-area:not(.sat) .attribution { color: var(--muted); text-shadow: none; }
+
+/* ---------------- phones and tablets */
+@media (max-width: 899px) {
+  .topbar, :root[data-theme="dark"] .topbar { background: var(--glass-strong) !important; box-shadow: 0 .5px 0 var(--glass-line); }
+  .content { background: var(--glass-strong); }
+  .switcher, :root[data-theme="dark"] .switcher { background: var(--glass-control) !important; box-shadow: var(--glass-shadow), inset 0 0 0 .5px var(--glass-edge); }
+  .switcher button, :root[data-theme="dark"] .switcher button { color: var(--ink) !important; }
+  .switcher button[aria-selected="true"], :root[data-theme="dark"] .switcher button[aria-selected="true"] { background: var(--tint) !important; color: #fff !important; }
+  .drawer { background: var(--glass-strong); }
+  .drawer .sidebar { background: transparent; }
+  .map-top { max-width: calc(100% - 76px); }
+}
+@media (max-width: 899px) and (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .topbar { background: var(--glass-strong) !important; }
+  :root:not([data-theme="light"]) .switcher { background: var(--glass-control) !important; }
+  :root:not([data-theme="light"]) .switcher button { color: var(--ink) !important; }
+  :root:not([data-theme="light"]) .switcher button[aria-selected="true"] { background: var(--tint) !important; color: #fff !important; }
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) body { background: #15171a; }
+  :root:not([data-theme="light"]) .sq-btn.primary.on, :root:not([data-theme="light"]) .sq-btn.primary.on:hover { background: var(--tint); color: #fff; }
+}
+
+/* Apple Maps: MapKit draws its own map; keep its legal/attribution text clear of the scale bar and the full-map pill */
+.map-area.apple .scale-bar { bottom: 40px; }
+.map-area.apple .full-pill { bottom: 36px; }
+.apple-map { background: #1b1d20; }
+
+/* terrain map: the world hillshade around the region's relief, toned to match it (and darkened with it in dark mode) */
+.terrain-tiles image { opacity: .9; }
+:root[data-theme="dark"] .map-area:not(.sat) .terrain-tiles { filter: invert(1) hue-rotate(180deg) brightness(.72) contrast(1.18) saturate(.55); }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .map-area:not(.sat) .terrain-tiles { filter: invert(1) hue-rotate(180deg) brightness(.72) contrast(1.18) saturate(.55); }
+}
