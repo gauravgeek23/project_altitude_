@@ -54,8 +54,8 @@ export function MapPanel({ kinds, onKinds, selected, circuit, onCircuit, onSelec
       const wide = !matchMedia(PHONE).matches;
       setInset(!full && wide && c && c.offsetWidth > 0 ? Math.round(c.getBoundingClientRect().right) : 0);
       // a sheet raised high still leaves the map centred on the top of the screen
-      // the floating tab bar always covers the bottom ~96px of a phone
-      setInsetB(!wide && c ? Math.round(Math.max(96, Math.min(c.offsetHeight, innerHeight * 0.6))) : 0);
+      // phone: the map is only used with the sheet down, so only the floating tab bar covers it
+      setInsetB(!wide ? 96 : 0);
     };
     measure();
     const ro = new ResizeObserver(measure);
