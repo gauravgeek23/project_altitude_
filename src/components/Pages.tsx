@@ -6,7 +6,6 @@ import { REGIONS, DEFAULT_REGION } from "../map/data/regions";
 import { PlacePhoto } from "./PlacePhoto";
 import type { CircuitId } from "../content/types";
 import type { TabProps } from "./Tabs";
-import "../styles/ios.css";
 
 /* The four tabs, in the manner of an iOS app: large titles, inset grouped lists, few words.
    Every fact comes from content/guide.ts; the words here are only shorter. */

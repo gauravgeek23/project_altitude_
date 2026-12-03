@@ -24,7 +24,7 @@ body, button, input, select, textarea { font-family: var(--font); }
     --blue: #0a84ff; --panel-ios: rgba(22, 22, 24, .86);
   }
 }
-.content { background: var(--panel-ios) !important; }
+.content { background: transparent !important; }
 .content-inner { max-width: 640px; padding: 28px 24px 64px; }
 
 .ios { color: var(--label); letter-spacing: 0; line-height: 1.35; font-size: 15px; -webkit-font-smoothing: antialiased; }

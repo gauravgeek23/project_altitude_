@@ -23,3 +23,6 @@ const HIDDEN: { id: TabId; label: string }[] = [
 export const ALL_TABS = [...NAV.flatMap((g) => g.items), ...FOOTER_NAV, ...FOOTER_PAIR, ...HIDDEN];
 export const labelOf = (id: TabId) => ALL_TABS.find((t) => t.id === id)?.label ?? "";
 export const isTab = (s: string): s is TabId => ALL_TABS.some((t) => t.id === s);
+
+/** below this width the panel becomes a bottom sheet over a full-screen map */
+export const PHONE = "(max-width: 699px)";

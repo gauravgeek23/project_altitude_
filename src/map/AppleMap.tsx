@@ -21,6 +21,8 @@ interface Props {
   onError(): void;
   /** px on the left covered by the floating panels */
   insetLeft?: number;
+  /** phone: px at the bottom covered by the sheet */
+  insetBottom?: number;
 }
 
 /** the widest view, as on the SVG map: the northern crown of India */
@@ -89,7 +91,7 @@ export const AppleMap = forwardRef<MapHandle, Props>(function AppleMap(props, re
         showsZoomControl: false, showsMapTypeControl: false, showsUserLocationControl: false,
         showsScale: mk.FeatureVisibility.Hidden,
         // leave room for the search and circuit bar on top and the zoom stack on the right
-        padding: new mk.Padding(110, 60, 40, 20 + (cb.current.insetLeft ?? 0)),
+        padding: new mk.Padding(110, 60, 40 + (cb.current.insetBottom ?? 0), 20 + (cb.current.insetLeft ?? 0)),
         region: regionOf(mk, CROWN, 1),
       });
       mapRef.current = map;
@@ -163,7 +165,7 @@ export const AppleMap = forwardRef<MapHandle, Props>(function AppleMap(props, re
     if (sel && map.selectedAnnotation !== sel) sel.selected = true;
     if (!sel && map.selectedAnnotation) map.selectedAnnotation.selected = false;
   };
-  useEffect(() => { const mk = mkRef.current; if (mapRef.current && mk) mapRef.current.padding = new mk.Padding(110, 60, 40, 20 + (props.insetLeft ?? 0)); }, [props.insetLeft]);
+  useEffect(() => { const mk = mkRef.current; if (mapRef.current && mk) mapRef.current.padding = new mk.Padding(110, 60, 40 + (props.insetBottom ?? 0), 20 + (props.insetLeft ?? 0)); }, [props.insetLeft, props.insetBottom]);
   useEffect(sync, [props.visible, props.activeCircuit, props.kinds, props.selectedLocation]);
 
   useImperativeHandle(ref, () => {
