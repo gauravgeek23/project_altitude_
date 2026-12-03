@@ -1,0 +1,205 @@
+/* The reading panel in the iOS idiom: SF Pro, large titles, inset grouped lists, system colours.
+   Used by components/Pages.tsx (Note, Guide, Circuits). */
+
+:root {
+  --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Helvetica Neue", Helvetica, Arial, system-ui, sans-serif;
+  --display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Helvetica Neue", Arial, sans-serif;
+}
+body, button, input, select, textarea { font-family: var(--font); }
+
+.content {
+  --label: #1c1c1e; --label2: rgba(60, 60, 67, .62); --label3: rgba(60, 60, 67, .32);
+  --sep: rgba(60, 60, 67, .16); --group: rgba(255, 255, 255, .86); --fill: rgba(120, 120, 128, .12);
+  --blue: #007aff; --panel-ios: rgba(242, 242, 247, .9);
+}
+:root[data-theme="dark"] .content {
+  --label: #f5f5f7; --label2: rgba(235, 235, 245, .62); --label3: rgba(235, 235, 245, .3);
+  --sep: rgba(84, 84, 88, .55); --group: rgba(44, 44, 46, .78); --fill: rgba(120, 120, 128, .26);
+  --blue: #0a84ff; --panel-ios: rgba(22, 22, 24, .86);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .content {
+    --label: #f5f5f7; --label2: rgba(235, 235, 245, .62); --label3: rgba(235, 235, 245, .3);
+    --sep: rgba(84, 84, 88, .55); --group: rgba(44, 44, 46, .78); --fill: rgba(120, 120, 128, .26);
+    --blue: #0a84ff; --panel-ios: rgba(22, 22, 24, .86);
+  }
+}
+.content { background: transparent !important; }
+.content-inner { max-width: 640px; padding: 28px 24px 64px; }
+
+.ios { color: var(--label); letter-spacing: 0; line-height: 1.35; font-size: 15px; -webkit-font-smoothing: antialiased; }
+.ios b { color: inherit; font-weight: 600; }
+.ios p { margin: 0; }
+
+/* ---------- large title */
+.ios-large { margin: 4px 0 18px; }
+.ios-large h1 { margin: 0; font-family: var(--display); font-size: 34px; line-height: 41px; font-weight: 700; letter-spacing: -.02em; }
+.ios-large p { margin-top: 4px; font-size: 15px; color: var(--label2); }
+
+/* ---------- sections and inset grouped lists */
+.ios-section { margin-top: 28px; }
+.ios-h { margin: 0 0 8px 4px; font-family: var(--display); font-size: 20px; line-height: 25px; font-weight: 700; letter-spacing: -.01em; }
+.ios-h-row { display: flex; align-items: baseline; justify-content: space-between; }
+.ios-foot { margin: 8px 16px 0 !important; font-size: 13px; line-height: 18px; color: var(--label2); }
+.ios-group { background: var(--group); border-radius: 14px; overflow: hidden; }
+.ios-plain { display: grid; gap: 10px; }
+.ios-row { position: relative; display: flex; align-items: center; gap: 12px; width: 100%; min-height: 50px; padding: 10px 14px; border: 0; background: none; text-align: left; color: inherit; text-decoration: none; font: inherit; }
+.ios-row + .ios-row, .ios-disclosure + .ios-disclosure, .ios-kv + .ios-kv { box-shadow: inset 0 .5px 0 var(--sep); }
+.ios-row + .ios-row { box-shadow: none; }
+.ios-row + .ios-row::before, .ios-disclosure + .ios-disclosure > summary::before { content: ""; position: absolute; top: 0; right: 0; left: 56px; height: .5px; background: var(--sep); }
+.ios-row.tap { cursor: pointer; transition: background .15s; }
+.ios-row.tap:active { background: var(--fill); }
+@media (hover: hover) and (pointer: fine) { .ios-row.tap:hover { background: var(--fill); } }
+.ios-row-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.ios-row-title { font-size: 15.5px; line-height: 20px; font-weight: 500; }
+.ios-row-sub { font-size: 13.5px; line-height: 18px; color: var(--label2); }
+.ios-row-detail { font-size: 14px; color: var(--label2); font-variant-numeric: tabular-nums; }
+.ios-chev { color: var(--label3); flex: none; }
+.ios-tile { flex: none; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 8px; background: var(--t); color: #fff; }
+.ios-tile .sym { stroke-width: 2; }
+.ios-num { flex: none; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 999px; background: var(--fill); font-size: 14px; font-weight: 600; color: var(--blue); font-variant-numeric: tabular-nums; }
+
+/* ---------- text */
+.ios-lead { margin-top: 22px !important; font-family: var(--display); font-size: 22px; line-height: 29px; font-weight: 500; letter-spacing: -.01em; color: var(--label2); }
+.ios-lead b { color: var(--label); }
+.ios-text { font-size: 15px; line-height: 22px; color: var(--label2); }
+
+/* ---------- stats */
+.ios-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
+.ios-stat { background: var(--group); border-radius: 14px; padding: 12px 10px 10px; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.ios-stat b { font-family: var(--display); font-size: 22px; line-height: 26px; font-weight: 700; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.ios-stat span { font-size: 12px; line-height: 15px; color: var(--label2); }
+@media (max-width: 420px) { .ios-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* ---------- Note: hero */
+.ios-hero { position: relative; border-radius: 20px; overflow: hidden; background: #2c2c2e; aspect-ratio: 4 / 3.4; }
+.ios-hero-photo { margin: 0; position: absolute; inset: 0; }
+.ios-hero-photo img { width: 100%; height: 100%; object-fit: cover; display: block; cursor: zoom-in; }
+.ios-hero::after { content: ""; position: absolute; inset: 40% 0 0; background: linear-gradient(transparent, rgba(0, 0, 0, .72)); pointer-events: none; }
+.ios-hero-text { position: absolute; left: 20px; right: 20px; bottom: 18px; z-index: 1; display: flex; flex-direction: column; gap: 2px; color: #fff; pointer-events: none; }
+.ios-hero-text span { font-size: 13px; font-weight: 600; letter-spacing: .02em; opacity: .85; text-transform: uppercase; }
+.ios-hero-text span:last-child { text-transform: none; font-weight: 500; letter-spacing: 0; font-size: 15px; }
+.ios-hero-text strong { font-family: var(--display); font-size: 36px; line-height: 40px; font-weight: 800; letter-spacing: -.025em; color: #fff; }
+
+/* ---------- Note: chapters, a sideways shelf of cards */
+.ios-chapters { display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; margin: 0 -24px; padding: 2px 24px 6px; scrollbar-width: none; }
+.ios-chapters::-webkit-scrollbar { display: none; }
+.ios-chapter { flex: none; width: 216px; scroll-snap-align: start; display: flex; flex-direction: column; border: 0; padding: 0; background: var(--group); border-radius: 16px; overflow: hidden; text-align: left; color: inherit; cursor: pointer; transition: transform .2s cubic-bezier(.23,1,.32,1); }
+.ios-chapter:disabled { cursor: default; }
+.ios-chapter:not(:disabled):active { transform: scale(.97); }
+.ios-chapter-photo { margin: 0; aspect-ratio: 4 / 3; background: var(--fill); }
+.ios-chapter-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.ios-chapter-text { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px 14px; }
+.ios-chapter-text small { font-size: 11px; font-weight: 700; color: var(--c); letter-spacing: .04em; font-variant-numeric: tabular-nums; }
+.ios-chapter-text b { font-family: var(--display); font-size: 17px; font-weight: 700; }
+.ios-chapter-text span { font-size: 13px; line-height: 18px; color: var(--label2); }
+
+/* ---------- Note: the letter */
+.ios-letter { background: var(--group); border-radius: 16px; padding: 18px 18px 16px; display: grid; gap: 10px; font-size: 15px; line-height: 22px; color: var(--label2); }
+.ios-letter-hi { color: var(--label); font-weight: 600; }
+.ios-letter-off { color: var(--label); font-weight: 500; }
+.ios-sign { font-family: "Snell Roundhand", "Segoe Script", "Brush Script MT", cursive; font-size: 26px; line-height: 30px; color: var(--label); }
+.ios-small-links { display: flex; justify-content: center; gap: 8px; margin: 28px 0 0 !important; font-size: 13px; color: var(--label3); }
+.ios-small-links button { border: 0; background: none; padding: 0; color: var(--label2); cursor: pointer; font: inherit; }
+.ios-small-links button:hover { color: var(--blue); }
+
+/* ---------- segmented control */
+.ios-seg { position: sticky; top: 0; z-index: 3; display: grid; grid-template-columns: repeat(var(--n), 1fr); padding: 2px; border-radius: 10px; background: var(--fill); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); }
+.ios-seg button { position: relative; z-index: 1; height: 30px; border: 0; background: none; font-size: 13px; font-weight: 500; color: var(--label); cursor: pointer; border-radius: 8px; white-space: nowrap; }
+.ios-seg button[aria-selected="true"] { font-weight: 600; }
+.ios-seg-thumb { position: absolute; top: 2px; bottom: 2px; left: 2px; width: calc((100% - 4px) / var(--n)); transform: translateX(calc(100% * var(--i))); border-radius: 8px; background: var(--group); box-shadow: 0 3px 8px rgba(0,0,0,.12), 0 0 0 .5px rgba(0,0,0,.04); transition: transform .3s cubic-bezier(.23,1,.32,1); }
+:root[data-theme="dark"] .ios-seg-thumb { background: #636366; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .ios-seg-thumb { background: #636366; } }
+.ios-pane { animation: ios-in .25s cubic-bezier(.23,1,.32,1); }
+@keyframes ios-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .ios-pane { animation: none; } .ios-seg-thumb { transition: none; } }
+
+/* ---------- Gear */
+.ios-bike { display: flex; align-items: center; gap: 12px; margin: 0 0 10px; }
+.ios-bike div { display: flex; flex-direction: column; }
+.ios-bike b { font-size: 17px; }
+.ios-bike span { font-size: 13.5px; color: var(--label2); }
+.ios-kv { display: grid; grid-template-columns: 96px 1fr; gap: 12px; padding: 11px 14px; font-size: 14px; line-height: 20px; }
+.ios-kv span { color: var(--label2); }
+.ios-kv p { color: var(--label); }
+.ios-progress { font-size: 13px; color: var(--label2); font-variant-numeric: tabular-nums; margin-right: 4px; }
+.ios-bar { height: 4px; border-radius: 999px; background: var(--fill); overflow: hidden; margin: 0 4px 10px; }
+.ios-bar span { display: block; height: 100%; background: #30d158; border-radius: inherit; transition: width .3s; }
+.ios-disclosure > summary { list-style: none; }
+.ios-disclosure > summary::-webkit-details-marker { display: none; }
+.ios-disclosure[open] > summary .ios-chev { transform: rotate(90deg); }
+.ios-chev { transition: transform .2s; }
+.ios-checks { list-style: none; margin: 0; padding: 0 0 6px 56px; }
+.ios-checks button { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 14px 8px 0; border: 0; background: none; text-align: left; font-size: 14.5px; line-height: 19px; color: var(--label); cursor: pointer; box-shadow: inset 0 -.5px 0 var(--sep); }
+.ios-checks li:last-child button { box-shadow: none; }
+.ios-check { flex: none; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 999px; box-shadow: inset 0 0 0 1.5px var(--label3); color: transparent; transition: background .15s, box-shadow .15s; }
+.ios-checks button.on .ios-check { background: #30d158; box-shadow: none; color: #fff; }
+.ios-checks button.on { color: var(--label2); }
+.ios-check .sym { stroke-width: 3; }
+
+/* ---------- Stay & eat */
+.ios-feature { background: var(--group); border-radius: 16px; padding: 16px; display: grid; gap: 4px; }
+.ios-feature .ios-tile { margin-bottom: 6px; }
+.ios-feature b { font-family: var(--display); font-size: 28px; line-height: 32px; font-weight: 700; letter-spacing: -.02em; }
+.ios-feature span { font-size: 14px; line-height: 20px; color: var(--label2); }
+.ios-dishes { display: flex; gap: 10px; overflow-x: auto; margin: 12px -24px 0; padding: 2px 24px 6px; scroll-snap-type: x mandatory; scrollbar-width: none; }
+.ios-dishes::-webkit-scrollbar { display: none; }
+.ios-dish { flex: none; width: 128px; scroll-snap-align: start; display: flex; flex-direction: column; gap: 1px; }
+.ios-dish-photo, .ios-dish-art { margin: 0 0 6px; width: 128px; height: 128px; border-radius: 14px; overflow: hidden; background: var(--group); }
+.ios-dish-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.ios-dish-art { display: grid; place-items: center; color: var(--label3); }
+.ios-dish b { font-size: 14px; }
+.ios-dish span { font-size: 12px; line-height: 16px; color: var(--label2); }
+
+/* ---------- Safety */
+.ios-sos { display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-radius: 16px; background: #ff3b30; color: #fff; text-decoration: none; box-shadow: 0 8px 24px rgba(255, 59, 48, .28); transition: transform .15s; }
+.ios-sos:active { transform: scale(.98); }
+.ios-sos-icon { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 999px; background: rgba(255,255,255,.22); }
+.ios-sos b { display: block; font-family: var(--display); font-size: 22px; line-height: 26px; color: #fff; }
+.ios-sos small { font-size: 13px; opacity: .9; }
+.ios-card { background: var(--group); border-radius: 16px; padding: 14px 16px 16px; }
+.ios-card-label { margin: 12px 0 8px !important; font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--label2); }
+.ios-card-label:first-child { margin-top: 0 !important; }
+.ios-pills { display: flex; flex-wrap: wrap; gap: 6px; }
+.ios-pill { display: inline-flex; align-items: center; height: 28px; padding: 0 11px; border-radius: 999px; background: var(--fill); font-size: 13px; color: var(--label); border: 0; font-family: inherit; }
+.ios-pill.tap { cursor: pointer; color: var(--blue); }
+.ios-pill.tap:hover { background: var(--sep); }
+.ios-steps { margin: 0; padding-left: 20px; display: grid; gap: 4px; font-size: 14.5px; line-height: 20px; }
+.ios-steps li::marker { color: var(--blue); font-weight: 600; }
+.ios-disclaimer { margin-top: 24px !important; }
+
+/* ---------- Circuits */
+.ios-circuits { display: grid; gap: 16px; }
+.ios-circuit { background: var(--group); border-radius: 18px; overflow: hidden; }
+.ios-circuit-head { position: relative; display: block; width: 100%; aspect-ratio: 16 / 8; padding: 0; border: 0; background: color-mix(in srgb, var(--c) 35%, #1c1c1e); cursor: pointer; text-align: left; }
+.ios-circuit-photo { margin: 0; position: absolute; inset: 0; }
+.ios-circuit-photo img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .6s cubic-bezier(.23,1,.32,1); }
+.ios-circuit-head:hover .ios-circuit-photo img { transform: scale(1.03); }
+.ios-circuit-head::after { content: ""; position: absolute; inset: 35% 0 0; background: linear-gradient(transparent, rgba(0,0,0,.7)); }
+.ios-circuit-title { position: absolute; left: 16px; bottom: 12px; z-index: 1; display: flex; flex-direction: column; color: #fff; }
+.ios-circuit-title small { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; opacity: .9; }
+.ios-circuit-title small::before { content: ""; width: 8px; height: 8px; border-radius: 999px; background: var(--c); box-shadow: 0 0 0 2px rgba(255,255,255,.85); }
+.ios-circuit-title b { font-family: var(--display); font-size: 28px; line-height: 32px; font-weight: 800; letter-spacing: -.02em; }
+.ios-circuit-body { padding: 12px 16px 14px; display: grid; gap: 8px; }
+.ios-mini-stats { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px; color: var(--label2); font-variant-numeric: tabular-nums; }
+.ios-mini-stats b { color: var(--label); font-weight: 600; }
+.ios-link-btn { justify-self: start; display: inline-flex; align-items: center; gap: 4px; border: 0; background: none; padding: 2px 0; color: var(--blue); font-size: 15px; font-weight: 500; cursor: pointer; }
+.ios-link-btn .sym { transition: transform .2s; }
+.ios-link-btn .sym.flip { transform: rotate(180deg); }
+.ios-days { display: grid; gap: 10px; padding-top: 4px; animation: ios-in .25s cubic-bezier(.23,1,.32,1); }
+.ios-timeline { list-style: none; margin: 0; padding: 0; position: relative; }
+.ios-timeline::before { content: ""; position: absolute; left: 5px; top: 8px; bottom: 8px; width: 2px; border-radius: 2px; background: color-mix(in srgb, var(--c) 35%, transparent); }
+.ios-timeline li { position: relative; padding: 0 0 12px 24px; display: flex; flex-direction: column; gap: 1px; }
+.ios-timeline li::before { content: ""; position: absolute; left: 0; top: 4px; width: 12px; height: 12px; border-radius: 999px; background: var(--c); box-shadow: 0 0 0 3px var(--group); }
+.ios-day { font-size: 11.5px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--c); }
+.ios-timeline b { font-size: 14.5px; line-height: 20px; font-weight: 600; }
+.ios-timeline span:last-child { font-size: 13.5px; line-height: 19px; color: var(--label2); }
+.ios-caution { display: flex; gap: 8px; align-items: flex-start; padding: 10px 12px; border-radius: 12px; background: rgba(255, 159, 10, .14); font-size: 13.5px; line-height: 19px; color: var(--label); }
+.ios-caution .sym { flex: none; margin-top: 2px; color: #ff9f0a; }
+
+/* ---------- phones */
+@media (max-width: 899px) {
+  .content-inner { padding: 16px 16px 120px; }
+  .ios-chapters, .ios-dishes { margin-left: -16px; margin-right: -16px; padding-left: 16px; padding-right: 16px; }
+  .ios-large h1 { font-size: 32px; }
+}

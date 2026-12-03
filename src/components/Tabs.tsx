@@ -9,6 +9,7 @@ import type { CircuitId, PlaceRecord, Practical } from "../content/types";
 import * as G from "../content/guide";
 import { REGIONS, DEFAULT_REGION } from "../map/data/regions";
 import type { TabId } from "../nav";
+import { CircuitsPage, GuidePage, NotePage } from "./Pages";
 
 export interface TabProps {
   selected: string | null;
@@ -731,7 +732,9 @@ function Legend() {
 
 export const TABS: Record<TabId, (p: TabProps) => JSX.Element> = {
   legend: Legend,
-  note: Note, how: HowTo, credits: Credits,
-  villages: Villages, passes: Passes, essentials: Essentials, gear: Gear, emergency: Emergency, circuits: Circuits, gems: Gems,
+  // the four tabs; the old Guide pages (essentials, gear, emergency, how) open the new ones
+  note: NotePage, guide: GuidePage, circuits: CircuitsPage, gems: Gems,
+  how: NotePage, credits: Credits,
+  villages: Villages, passes: Passes, essentials: GuidePage, gear: GuidePage, emergency: GuidePage,
   swags: Swags, creator: Creator, terms: Terms,
 };

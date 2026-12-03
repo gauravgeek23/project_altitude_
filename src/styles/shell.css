@@ -1,0 +1,94 @@
+/* The layout: the map fills the window, and one glass panel (header, page, tab bar) floats over it.
+   Tablet and desktop: the panel has a fixed width on the left; the map takes the rest.
+   Phone (under 700px): the panel is a bottom sheet with three resting heights, as in Apple Maps.
+   Loaded last; it replaces the old three-column grid, the mobile top bar, drawer and switcher. */
+
+html, body, #root { height: 100%; }
+body { overflow: hidden; }
+
+.app.shell {
+  --panel-w: 400px;
+  --gap: 10px;
+  --pbg: rgba(242, 242, 247, .84);
+  --p-ink: #1c1c1e; --p-ink2: rgba(60, 60, 67, .6); --p-sep: rgba(60, 60, 67, .16); --p-tint: #007aff;
+  display: block; position: fixed; inset: 0; height: auto; padding: 0; gap: 0; overflow: hidden;
+}
+:root[data-theme="dark"] .app.shell { --pbg: rgba(24, 24, 27, .82); --p-ink: #f5f5f7; --p-ink2: rgba(235, 235, 245, .6); --p-sep: rgba(84, 84, 88, .5); --p-tint: #0a84ff; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .app.shell { --pbg: rgba(24, 24, 27, .82); --p-ink: #f5f5f7; --p-ink2: rgba(235, 235, 245, .6); --p-sep: rgba(84, 84, 88, .5); --p-tint: #0a84ff; }
+}
+@media (min-width: 1400px) { .app.shell { --panel-w: 420px; } }
+@media (max-width: 899px) { .app.shell { --panel-w: 360px; } }
+.app.shell::before { display: none; }
+
+/* ---------- the map: always the whole window, under the panel */
+.app.shell > .map-col { display: block !important; position: fixed !important; inset: 0 !important; z-index: 0; background: #1b1d20; }
+
+/* ---------- the panel */
+.app.shell > .panel {
+  position: fixed; z-index: 2; top: var(--gap); left: var(--gap); bottom: var(--gap); width: var(--panel-w);
+  display: flex; flex-direction: column; overflow: hidden;
+  background: var(--pbg); color: var(--p-ink);
+  -webkit-backdrop-filter: saturate(180%) blur(30px); backdrop-filter: saturate(180%) blur(30px);
+  border-radius: 22px; box-shadow: 0 16px 40px rgba(0, 0, 0, .22), 0 1px 2px rgba(0, 0, 0, .12), inset 0 0 0 .5px rgba(255, 255, 255, .35);
+}
+:root[data-theme="dark"] .app.shell > .panel { box-shadow: 0 16px 40px rgba(0, 0, 0, .5), inset 0 0 0 .5px rgba(255, 255, 255, .1); }
+.app.shell.full > .panel { display: none; }
+
+.panel-head { flex: none; position: relative; display: flex; align-items: center; gap: 10px; height: 60px; padding: 0 14px 0 16px; box-shadow: 0 .5px 0 var(--p-sep); }
+.panel-head .logo { width: 92px; height: 36px; }
+.panel-logo { display: flex; }
+.panel-title { flex: 1; min-width: 0; text-align: center; font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.panel-back { display: inline-flex; align-items: center; gap: 4px; height: 36px; padding: 0 6px 0 0; border: 0; background: none; color: var(--p-tint); font-size: 16px; cursor: pointer; }
+.panel-head .theme-btn { flex: none; margin-left: auto; }
+.grab { display: none; }
+
+.app.shell .content { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; background: transparent !important; border-radius: 0; box-shadow: none; position: static; }
+.app.shell .content-inner { max-width: none; padding: 20px 20px 28px; }
+.app.shell .ios-chapters, .app.shell .ios-dishes { margin-left: -20px; margin-right: -20px; padding-left: 20px; padding-right: 20px; }
+
+/* ---------- the tab bar, iOS style: icon over a small word */
+.tabbar { flex: none; display: grid; grid-template-columns: repeat(4, 1fr); padding: 6px 6px 8px; box-shadow: inset 0 .5px 0 var(--p-sep); }
+.tabbar a { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 4px 0 2px; border-radius: 12px; color: var(--p-ink2); text-decoration: none; font-size: 10.5px; line-height: 13px; font-weight: 500; transition: color .15s, background .15s; }
+.tabbar a.on { color: var(--p-tint); }
+.tabbar a.on .nav-icon { stroke-width: 2.1; }
+@media (hover: hover) and (pointer: fine) { .tabbar a:not(.on):hover { color: var(--p-ink); background: rgba(120, 120, 128, .1); } }
+.tabbar a:active { transform: scale(.95); }
+
+/* ---------- map overlays start to the right of the panel (the inset is measured in MapPanel) */
+.app.shell .map-area .map-top, .app.shell .map-area .scale-bar, .app.shell .map-area .attribution, .app.shell .map-area .map-card.docked { left: calc(var(--inset, 0px) + 12px); }
+.app.shell .map-area .map-top { max-width: calc(100% - var(--inset, 0px) - 76px); }
+
+/* the old chrome is gone */
+.app.shell .topbar, .app.shell .switcher, .app.shell .drawer-wrap, .app.shell > .sidebar { display: none !important; }
+
+/* ---------- phone: the panel is a bottom sheet over the map */
+.sheet-probe { position: fixed; visibility: hidden; pointer-events: none; }
+.sheet-probe.peek, .app.shell[data-snap="peek"] { --sheet-h: calc(158px + env(safe-area-inset-bottom, 0px)); }
+.sheet-probe.half, .app.shell[data-snap="half"] { --sheet-h: 52dvh; }
+.sheet-probe.full, .app.shell[data-snap="full"] { --sheet-h: calc(100dvh - 56px - env(safe-area-inset-top, 0px)); }
+.sheet-probe { height: var(--sheet-h); }
+
+@media (max-width: 699px) {
+  .app.shell > .panel {
+    top: auto; left: 0; right: 0; bottom: 0; width: auto; height: var(--sheet-h);
+    border-radius: 18px 18px 0 0; transition: height .38s cubic-bezier(.23, 1, .32, 1);
+    box-shadow: 0 -6px 30px rgba(0, 0, 0, .25), inset 0 .5px 0 rgba(255, 255, 255, .3);
+  }
+  .app.shell.dragging > .panel { transition: none; }
+  .panel-head { height: 64px; padding-top: 10px; touch-action: none; cursor: grab; }
+  .grab { display: block; position: absolute; top: 0; left: 50%; transform: translateX(-50%); width: 64px; height: 18px; padding: 0; border: 0; background: none; cursor: grab; }
+  .grab::after { content: ""; position: absolute; left: 50%; top: 6px; width: 36px; height: 5px; margin-left: -18px; border-radius: 999px; background: rgba(120, 120, 128, .45); }
+  .app.shell[data-snap="peek"] .content { visibility: hidden; }
+  .app.shell .content-inner { padding: 18px 16px 24px; }
+  .app.shell .ios-chapters, .app.shell .ios-dishes { margin-left: -16px; margin-right: -16px; padding-left: 16px; padding-right: 16px; }
+  .tabbar { padding-bottom: calc(6px + env(safe-area-inset-bottom, 0px)); }
+
+  /* the map's own controls stay above the sheet */
+  .app.shell .map-area .map-top { top: calc(10px + env(safe-area-inset-top, 0px)); left: 10px; max-width: calc(100% - 70px); }
+  .app.shell .map-area .scale-bar { bottom: calc(var(--sheet-h) + 12px); left: 12px; transition: bottom .38s cubic-bezier(.23, 1, .32, 1); }
+  .app.shell .map-area .attribution { bottom: calc(var(--sheet-h) + 2px); left: 12px; }
+  .app.shell .map-area .map-card.docked { left: 10px; right: 10px; bottom: calc(var(--sheet-h) + 10px); }
+  .app.shell .map-controls { top: calc(10px + env(safe-area-inset-top, 0px)); right: 10px; }
+}
+@media (prefers-reduced-motion: reduce) { .app.shell > .panel, .app.shell .map-area .scale-bar { transition: none; } }

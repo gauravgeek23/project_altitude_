@@ -7,6 +7,7 @@ import { ALL_PLACES, BY_ID, CIRCUIT_META, CIRCUIT_ORDER, TYPE_LABEL } from "../c
 import { FilterIcon, PlaceIcon } from "./icons";
 import { FUEL_AT } from "../content/fuel";
 import { MAP_KINDS } from "../map/kinds";
+import { PHONE } from "../nav";
 import { BASEMAPS, BASEMAP_BY_ID, googleSessionToken, type BasemapId } from "../map/basemaps";
 import { PlacePhoto } from "./PlacePhoto";
 import type { CircuitId } from "../content/types";
@@ -45,15 +46,19 @@ export function MapPanel({ kinds, onKinds, selected, circuit, onCircuit, onSelec
   const map = useRef<MapHandle>(null);
   // desktop: the map runs under the glass sidebar and reading panel; this is how far they reach
   const [inset, setInset] = useState(0);
+  // phone: the sheet covers the bottom of the map instead
+  const [insetB, setInsetB] = useState(0);
   useEffect(() => {
     const measure = () => {
-      const c = document.querySelector<HTMLElement>(".app > .content");
-      const wide = matchMedia("(min-width: 900px)").matches;
+      const c = document.querySelector<HTMLElement>(".app > .panel");
+      const wide = !matchMedia(PHONE).matches;
       setInset(!full && wide && c && c.offsetWidth > 0 ? Math.round(c.getBoundingClientRect().right) : 0);
+      // a sheet raised high still leaves the map centred on the top of the screen
+      setInsetB(!wide && c ? Math.round(Math.min(c.offsetHeight, innerHeight * 0.6)) : 0);
     };
     measure();
     const ro = new ResizeObserver(measure);
-    const c = document.querySelector(".app > .content");
+    const c = document.querySelector(".app > .panel");
     if (c) ro.observe(c);
     addEventListener("resize", measure);
     return () => { ro.disconnect(); removeEventListener("resize", measure); };
@@ -72,11 +77,11 @@ export function MapPanel({ kinds, onKinds, selected, circuit, onCircuit, onSelec
     return () => { removeEventListener("pointerdown", down, true); removeEventListener("keydown", key); };
   }, [panel]);
   const fuel = kinds.has("fuel");
-  // satellite first; Apple Maps when its token is set and it loaded
+  // the map opens on Terrain; the satellite switch goes to Apple Maps when its token is set and it loaded, else Esri
   const [appleFailed, setAppleFailed] = useState(false);
-  const [base, setBase] = useState<BasemapId>(BASEMAP_BY_ID.apple.available ? "apple" : "esri");
+  const [base, setBase] = useState<BasemapId>("terrain");
   const [lastSat, setLastSat] = useState<BasemapId>(BASEMAP_BY_ID.apple.available ? "apple" : "esri");
-  const onAppleError = () => { setAppleFailed(true); setBase("esri"); setLastSat("esri"); };
+  const onAppleError = () => { setAppleFailed(true); setBase((b) => (b === "apple" ? "esri" : b)); setLastSat("esri"); };
   const [session, setSession] = useState<string | null>(null);
   const satellite = base !== "terrain";
   const chooseBase = (id: BasemapId) => { setBase(id); if (id !== "terrain") setLastSat(id); };
@@ -126,12 +131,12 @@ export function MapPanel({ kinds, onKinds, selected, circuit, onCircuit, onSelec
       {base === "apple" && !appleFailed ? (
         <AppleMap ref={map} region={region} visible={visible} activeCircuit={circuit ?? hover} selectedLocation={selected} kinds={kinds}
           onSelectCircuit={(id) => { if (id !== circuit) pick(id as CircuitId); }} onSelectLocation={onSelect} onScale={setKmPerPx}
-          onBackground={() => { if (circuit) pick(null); }} onError={onAppleError} insetLeft={inset} />
+          onBackground={() => { if (circuit) pick(null); }} onError={onAppleError} insetLeft={inset} insetBottom={insetB} />
       ) : (
       <MapCanvas ref={map} region={region} visible={visible} activeCircuit={circuit ?? hover} selectedLocation={selected}
         showClaims={false} onHoverCircuit={setHover} onSelectCircuit={(id) => { if (id !== circuit) pick(id as CircuitId); }} kinds={kinds} showAll={kinds.size === 1} fuel={fuel}
         onSelectLocation={onSelect} onScale={setKmPerPx}
-        onBackground={() => { if (circuit) pick(null); }} basemap={satellite && (base !== "google" || session) ? "satellite" : "terrain"} imagery={imagery} insetLeft={inset} />
+        onBackground={() => { if (circuit) pick(null); }} basemap={satellite && (base !== "google" || session) ? "satellite" : "terrain"} imagery={imagery} insetLeft={inset} insetBottom={insetB} />
       )}
 
 

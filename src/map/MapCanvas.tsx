@@ -35,6 +35,8 @@ interface Props {
   imagery?: { tile: (z: number, x: number, y: number) => string; maxZoom: number; roads: boolean };
   /** px on the left covered by the floating panels: the map draws under them but frames its views to the right of them */
   insetLeft?: number;
+  /** phone: px at the bottom covered by the sheet */
+  insetBottom?: number;
 }
 
 /** Esri World Imagery (free to display with attribution). Tiles are fetched by the reader's browser. */
@@ -150,6 +152,7 @@ const BaseLayers = memo(function BaseLayers({ region, path, project, showClaims,
 export const MapCanvas = forwardRef<MapHandle, Props>(function MapCanvas(props, ref) {
   const { region } = props;
   const inset = props.insetLeft ?? 0;
+  const insetB = props.insetBottom ?? 0;
   const wrap = useRef<HTMLDivElement>(null);
   const svgRef = useRef<SVGSVGElement>(null);
   const zoomRef = useRef<d3.ZoomBehavior<SVGSVGElement, unknown>>();
@@ -203,24 +206,24 @@ export const MapCanvas = forwardRef<MapHandle, Props>(function MapCanvas(props, 
   const minK = useMemo(() => {
     const [x0, y0] = project([72.3, 37.2])!, [x1, y1] = project([80.6, 32.0])!;
     // leave room for the search box and filter bar on top and the scale bar below
-    const crown = 0.92 * Math.min(Math.max(200, size.w - inset) / (x1 - x0), Math.max(200, size.h - 180) / (y1 - y0));
+    const crown = 0.92 * Math.min(Math.max(200, size.w - inset) / (x1 - x0), Math.max(200, size.h - insetB - 180) / (y1 - y0));
     // but never past the relief: at the widest zoom the relief still lies under every pixel of the panel
     const [[rx0, ry0], [rx1, ry1]] = reliefBox;
     const cover = Math.max((size.w - inset) / (rx1 - rx0), size.h / (ry1 - ry0));
     return Math.min(1, Math.max(crown, cover));
-  }, [project, size.w, size.h, reliefBox, inset]);
+  }, [project, size.w, size.h, reliefBox, inset, insetB]);
 
   // the default view: the whole northern crown of India, centred a little below the middle but never past
   // the relief's edges. The map opens on it, Reset returns to it, and the last step out lands on it.
   const crown = useMemo(() => {
-    const [x0, y0] = project([72.3, 37.2])!, [x1, y1] = project([80.6, 32.0])!;
-    const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+    // centred on the four circuits rather than the crown, so the routes sit mid-map and the zoom buttons head for them
+    const [cx, cy] = project([77.55, 33.15])!;
     const [[rx0, ry0], [rx1, ry1]] = reliefBox;
     const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
     const tx = clamp(inset + (size.w - inset) / 2 - minK * cx, size.w - minK * rx1, inset - minK * rx0);
-    const ty = clamp(size.h / 2 + 45 - minK * cy, size.h - minK * ry1, -minK * ry0);
+    const ty = clamp((size.h - insetB) / 2 + 30 - minK * cy, size.h - insetB - minK * ry1, -minK * ry0);
     return d3.zoomIdentity.translate(tx, ty).scale(minK);
-  }, [project, size.w, size.h, minK, reliefBox, inset]);
+  }, [project, size.w, size.h, minK, reliefBox, inset, insetB]);
   // true once the reader has zoomed or panned; until then the panel keeps its opening view while it settles to its size
   const touched = useRef(false);
 
@@ -229,7 +232,7 @@ export const MapCanvas = forwardRef<MapHandle, Props>(function MapCanvas(props, 
     const zoom = d3.zoom<SVGSVGElement, unknown>()
       .scaleExtent([minK, 28])       // 1 = every dot in view; zoom out further to see the whole crown
       // never pan past the shaded relief (under the glass panels, the relief may stop short)
-      .translateExtent([[reliefBox[0][0] - inset / minK, reliefBox[0][1]], reliefBox[1]])
+      .translateExtent([[reliefBox[0][0] - inset / minK, reliefBox[0][1]], [reliefBox[1][0], reliefBox[1][1] + insetB / minK]])
       .extent([[0, 0], [size.w, size.h]])
       .clickDistance(5)
       .on("zoom", (e) => { if (e.sourceEvent) touched.current = true; setT(e.transform); });
@@ -240,7 +243,7 @@ export const MapCanvas = forwardRef<MapHandle, Props>(function MapCanvas(props, 
       else { const cur = d3.zoomTransform(svg.node()!); svg.call(zoom.scaleTo, Math.max(cur.k, minK)); }   // a resized panel: never past the relief
     }
     return () => { svg.on(".zoom", null); };
-  }, [size.w, size.h, reliefBox, minK, crown, inset]);
+  }, [size.w, size.h, reliefBox, minK, crown, inset, insetB]);
 
   // the map is in km; report the scale so the bar stays true at any zoom
   useEffect(() => {
@@ -251,24 +254,26 @@ export const MapCanvas = forwardRef<MapHandle, Props>(function MapCanvas(props, 
   }, [t, project]);
 
   const svgSel = () => d3.select(svgRef.current!);
+  // the buttons zoom on the middle of the map that is in view, not on the part behind the panels
+  const mid = (): [number, number] => [inset + (size.w - inset) / 2, (size.h - insetB) / 2];
   useImperativeHandle(ref, () => ({
-    zoomIn: () => { touched.current = true; svgSel().transition().duration(ms(300)).call(zoomRef.current!.scaleBy, 1.6); },
+    zoomIn: () => { touched.current = true; svgSel().transition().duration(ms(300)).call(zoomRef.current!.scaleBy, 1.6, mid()); },
     zoomOut: () => {
       touched.current = true;
       // the last step out frames the whole crown, below the search box and filter bar
       if (t.k / 1.6 <= minK * 1.02) svgSel().transition().duration(ms(400)).call(zoomRef.current!.transform, crown);
-      else svgSel().transition().duration(ms(300)).call(zoomRef.current!.scaleBy, 1 / 1.6);
+      else svgSel().transition().duration(ms(300)).call(zoomRef.current!.scaleBy, 1 / 1.6, mid());
     },
     reset: () => { touched.current = true; svgSel().transition().duration(ms(450)).call(zoomRef.current!.transform, crown); },
     fitTo: ([[w, s], [e, n]], maxScale = 10) => {
       touched.current = true;
       const [x0, y1] = project([w, s])!, [x1, y0] = project([e, n])!;
       const vw = Math.max(200, size.w - inset);
-      const k = Math.max(1, Math.min(maxScale, 0.8 / Math.max((x1 - x0) / vw, (y1 - y0) / size.h)));
-      const next = d3.zoomIdentity.translate(inset + vw / 2, size.h / 2).scale(k).translate(-(x0 + x1) / 2, -(y0 + y1) / 2);
+      const k = Math.max(1, Math.min(maxScale, 0.8 / Math.max((x1 - x0) / vw, (y1 - y0) / Math.max(200, size.h - insetB))));
+      const next = d3.zoomIdentity.translate(inset + vw / 2, (size.h - insetB) / 2).scale(k).translate(-(x0 + x1) / 2, -(y0 + y1) / 2);
       svgSel().transition().duration(ms(550)).call(zoomRef.current!.transform, next);
     },
-  }), [project, size, t, minK, reliefBox, crown, inset]);
+  }), [project, size, t, minK, reliefBox, crown, inset, insetB]);
 
   return (
     <div className="map-canvas" ref={wrap}>
@@ -292,7 +297,7 @@ export const MapCanvas = forwardRef<MapHandle, Props>(function MapCanvas(props, 
         <g className={"cities" + (revealed ? "" : " veiled")} aria-hidden="true">
           {(() => {
             const boxes: number[][] = [];
-            return CITIES.filter((c) => c.rank === 1 || t.k >= 0.9).map((c) => {
+            return CITIES.filter((c) => c.rank === 1 || t.k >= 2).map((c) => {
               const [x, y] = t.apply(project(c.at)!);
               const w = c.name.length * 6.4 + 10;
               if (x < 8 || x > size.w - w - 8 || y < 110 || y > size.h - 60) return null;
