@@ -1,10 +1,10 @@
 import { ThemeToggle, useTheme } from "./components/ThemeToggle";
-import { useEffect, useRef, useState, type PointerEvent as RPointerEvent } from "react";
+import { useEffect, useRef, useState, type PointerEvent as RPointerEvent, type UIEvent } from "react";
 import { MapPanel } from "./components/MapPanel";
 import { BY_ID } from "./content/places";
 import { TABS } from "./components/Tabs";
 import { Logo } from "./components/Logo";
-import { NavIcon } from "./components/icons";
+import { GlassNav } from "./components/GlassNav";
 import { ALIASES, NAV, PHONE, isTab, labelOf, type TabId } from "./nav";
 import { allKinds } from "./map/kinds";
 import type { CircuitId } from "./content/places";
@@ -17,24 +17,6 @@ const TABBAR = NAV[0].items;
 type Snap = "map" | "half" | "full";
 const SNAPS: Snap[] = ["map", "half", "full"];
 
-/**
- * The tab bar as a floating capsule of glass, with a lens that slides to the open item.
- * In the panel on wide screens; on a phone it floats over everything, with the map in the middle.
- */
-function GlassNav({ items, active, onPick, className }: { items: { id: string; label: string }[]; active: number; onPick(id: string): void; className: string }) {
-  return (
-    <nav className={"glassnav " + className} aria-label="Sections" style={{ ["--n" as string]: items.length, ["--i" as string]: Math.max(0, active) }}>
-      {active >= 0 && <span className="glassnav-lens" aria-hidden="true" />}
-      {items.map((t, i) => (
-        <a key={t.id} href={`#${t.id}`} className={(i === active ? "on" : "") + (t.id === "map" ? " is-map" : "")} aria-current={i === active ? "page" : undefined}
-          onClick={(e) => { e.preventDefault(); onPick(t.id); }}>
-          <NavIcon id={t.id} size={t.id === "map" ? 26 : 24} />
-          <span>{t.label}</span>
-        </a>
-      ))}
-    </nav>
-  );
-}
 const PHONE_BAR = [TABBAR[0], TABBAR[1], { id: "map", label: "Map" }, TABBAR[2], { id: "gems", label: "Gems" }];
 
 export default function App() {
@@ -48,6 +30,15 @@ export default function App() {
   const [snap, setSnap] = useState<Snap>(() => (matchMedia(PHONE).matches ? "map" : "half"));
   const [dragH, setDragH] = useState<number | null>(null);
   const panel = useRef<HTMLElement>(null);
+  // the tab bar shrinks to icons while the page scrolls down, and comes back on the way up (as on iOS)
+  const [mini, setMini] = useState(false);
+  const lastTop = useRef(0);
+  const onScroll = (e: UIEvent<HTMLElement>) => {
+    const top = e.currentTarget.scrollTop, d = top - lastTop.current;
+    if (Math.abs(d) < 6) return;
+    setMini(d > 0 && top > 80);
+    lastTop.current = top;
+  };
   const content = useRef<HTMLElement>(null);
   const phone = () => matchMedia(PHONE).matches;
 
@@ -57,7 +48,7 @@ export default function App() {
     scrollToAlias();
     return () => removeEventListener("hashchange", on);
   }, []);
-  useEffect(() => { content.current?.scrollTo({ top: 0 }); }, [tab]);
+  useEffect(() => { content.current?.scrollTo({ top: 0 }); lastTop.current = 0; setMini(false); }, [tab]);
   useEffect(() => {
     if (!full) return;
     const k = (e: KeyboardEvent) => e.key === "Escape" && setFull(false);
@@ -123,16 +114,16 @@ export default function App() {
           <ThemeToggle theme={theme} onToggle={toggleTheme} />
         </header>
 
-        <main className="content" ref={content} id="content">
+        <main className="content" ref={content} id="content" onScroll={onScroll}>
           <div className="content-inner" key={tab}>
             <Tab selected={selected} onPlace={showOnMap} onCircuit={setCircuit} onTab={go} mapKinds={kinds} onMapKinds={setKinds} />
           </div>
         </main>
 
-        <GlassNav className="in-panel" items={TABBAR} active={TABBAR.findIndex((t) => t.id === tab)} onPick={(id) => go(id as TabId)} />
+        <GlassNav className="in-panel" mini={mini} items={TABBAR} active={TABBAR.findIndex((t) => t.id === tab)} onPick={(id) => go(id as TabId)} />
       </section>
 
-      <GlassNav className="on-phone" items={PHONE_BAR}
+      <GlassNav className="on-phone" mini={mini && snap !== "map"} items={PHONE_BAR}
         active={snap === "map" ? 2 : PHONE_BAR.findIndex((t) => t.id === tab)}
         onPick={(id) => (id === "map" ? setSnap("map") : go(id as TabId))} />
     </div>
